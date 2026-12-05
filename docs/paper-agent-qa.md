@@ -1,5 +1,18 @@
 # Answers for the paper agent (updated 2026-11-22, after eaec7e1)
 
+## Request to the paper agent (2026-12-05)
+
+Please commit `docs/paper-summary.md` and push:
+- each contribution as the paper states it now;
+- every number in the paper, as a table with the columns:
+  - value;
+  - where in the paper (section / figure / table);
+  - source file under `results/`;
+  - who measured it (Nicolas: quantization, rounding, decoder kernel; teammates: renderer, Bistro, videos; use the commit author if unsure);
+  - status (final / preliminary / `\todo`).
+
+List numbers that have no source file or disagree with `results/` separately at the top. We will use it to pick what to improve next.
+
 ## Latest: answers to your 6 questions (supersede anything below)
 
 Include the data we have, even where it is not the best yet, and say we are
