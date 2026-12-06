@@ -631,4 +631,4 @@ flowchart LR
 #### Open
 - [ ] Idle-GPU frame time at 1080p (`tools/bench_frame.py`); the busy-GPU stage times above the decode row are contention noise
 - [ ] Per-format Bistro fits so `neural-<fmt>` serves trained models instead of requantized previews
-- [ ] Footprint filtering in the renderer (decoder supports it; sources don't pass `duv` yet)
+- [ ] Per-pixel resolution selection (neural mips). Not the decoder's footprint jitter: with camera jitter + TAA it would blur twice (`docs/renderer-spec.md` D4)
