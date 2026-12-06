@@ -53,7 +53,8 @@ tr.base td{background:var(--zone);font-weight:600}
 <section class="band lead" id="top">
 <div><div class="kpis" id="kpis"></div><p class="note" id="idle"></p></div>
 <div><video id="gridv" muted autoplay loop playsinline controls></video>
-<p class="note">All eight formats on the same camera path through BistroInterior (live real-time path, TAA on). Each tile: memory, texture-stage ms and running FLIP vs the original textures. The first 8 s show the render; the next 8 s replay the path as each format's FLIP error map vs the original textures (magma, 0 to 0.1).</p></div>
+<div class="tabs scale" role="group" aria-label="FLIP map scale"></div>
+<p class="note">All eight formats on the same camera path through BistroInterior (live real-time path, TAA on). Each tile: memory, texture-stage ms and running FLIP vs the original textures. The first 8 s show the render; the next 8 s replay the path as each format's FLIP error map vs the original textures (magma; pick the colour scale above). The scale only changes the colours: 0 to 0.1 shows where the error is, 0 to 0.5 shows how small most of it is.</p></div>
 </section>
 
 <section class="band" id="scene"><h2 id="sceneh">Full scene</h2>
@@ -67,9 +68,10 @@ tr.base td{background:var(--zone);font-weight:600}
 <div class="legend" id="legend"></div></section>
 
 <section class="band" id="videos"><h2>Each format, with its numbers burned in</h2>
+<div class="tabs scale" role="group" aria-label="FLIP map scale"></div>
 <div class="tabs" id="vtabs" role="group" aria-label="Format"></div>
 <video id="onev" muted autoplay loop playsinline controls></video>
-<p class="note">16 s each: the render for 8 s, then the same path as the FLIP error map vs the original textures (magma, dark at 0 to pale yellow at 0.1; colour bar bottom right). Overlay per frame: memory, this frame's texture ms, frame GPU ms and fps from the idle-GPU timing pass (vs NVFP4 at the same frame), and the running FLIP.</p>
+<p class="note">16 s each: the render for 8 s, then the same path as the FLIP error map vs the original textures (magma, dark at 0 to pale yellow at the top of the chosen scale, 0.1 or 0.5; colour bar bottom right). Overlay per frame: memory, this frame's texture ms, frame GPU ms and fps from the idle-GPU timing pass (vs NVFP4 at the same frame), and the running FLIP.</p>
 <div id="dl" hidden><h3>Download the videos (MP4, 1280×720)</h3><div class="tabs" id="dlbtns" role="group" aria-label="Download"></div><p class="note" id="dlmsg" aria-live="polite"></p></div></section>
 
 <section class="band zone" id="standalone"><h2>Each material alone: one 1080p frame of a single texture</h2>
@@ -105,7 +107,12 @@ const k=[[f2(B.neural_mib,0)+' MiB',`NVFP4 memory, ${f2(B.ratio_vs_bc*100,0)}% o
  [f2(B.fps,0)+' fps',`one-view live render (${f2(B.gpu_ms)} ms GPU)`],[f2(B.flip_fitted,4),'NVFP4 FLIP, fitted pixels']];
 document.getElementById('kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
 const setv=(el,f)=>{el.innerHTML=`<source src="${esc(f.replace(/\.mp4$/,'.webm'))}" type="video/webm"><source src="${esc(f)}" type="video/mp4">`;el.load();el.play().catch(()=>{})};
-if(D.grid)setv(document.getElementById('gridv'),D.grid);
+let SC='01';const has05=!!(D.grid05||Object.keys(D.videos05||{}).length);
+const vid=f=>SC==='05'&&D.videos05&&D.videos05[f]?D.videos05[f]:D.videos[f], gvid=()=>SC==='05'&&D.grid05?D.grid05:D.grid;
+const scales=document.querySelectorAll('.tabs.scale');
+const drawScale=()=>{for(const g of scales){g.hidden=!has05;g.innerHTML=[['01','FLIP map 0–0.1'],['05','FLIP map 0–0.5']].map(([k,n])=>`<button type="button" data-s="${k}" aria-pressed="${k===SC}">${n}</button>`).join('')}};
+drawScale();
+if(D.grid)setv(document.getElementById('gridv'),gvid());
 // scene table
 const o=S.original;document.getElementById('sceneh').textContent=`Full scene, ${D.size[0]}×${D.size[1]}`;
 document.getElementById('scenenote').textContent=`Medians over the path; p90 in the JSON. Original textures (one stochastic tap on the BC data): texture ${f2(o.texture_ms)} ms, frame ${f2(o.gpu_ms)} ms GPU, ${f2(o.fps,0)} fps. Original memory is the BC data of the same 56 materials (top level), the size a game keeps resident; this renderer samples a pre-decoded FP16 copy of it for speed.${F.some(pre)?' "Preview" marks formats whose accuracy comes from the NVFP4 fit requantized (no per-format training yet); their speed and memory are final.':' Every format runs its own trained fit.'}`;
@@ -137,7 +144,9 @@ const fl={};for(const f of F)if(D.flip[f])fl[f]=D.flip[f];chart('fflip',fl);
 const vt=document.getElementById('vtabs'),ov=document.getElementById('onev');
 const vf=F.filter(f=>D.videos[f]);
 vt.innerHTML=vf.map(f=>`<button type="button" data-f="${esc(f)}" aria-pressed="false">${esc(f)}</button>`).join('');
-const pick=f=>{for(const b of vt.children)b.setAttribute('aria-pressed',b.dataset.f===f);setv(ov,D.videos[f])};
+let cur=null;const pick=f=>{cur=f;for(const b of vt.children)b.setAttribute('aria-pressed',b.dataset.f===f);setv(ov,vid(f))};
+for(const g of scales)g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.s===SC)return;SC=b.dataset.s;drawScale();
+ if(D.grid)setv(document.getElementById('gridv'),gvid());if(cur)pick(cur)});
 vt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.f)});if(vf.length)pick(vf[0]);
 // standalone
 const ST=D.stand;
@@ -167,7 +176,8 @@ document.getElementById('methodtxt').innerHTML=[
  `Fits: ${esc(D.fit)} (bilerp4 model, ${D.nfits.nvfp4} BistroInterior materials). Torch ${esc(D.torch||'')}.`].map(s=>`<p>${s}</p>`).join('');
 { // downloads: the viewer's frame blocks <a download>, so saves go through the downloads capability
 const box=document.getElementById('dl'),bt=document.getElementById('dlbtns'),msg=document.getElementById('dlmsg');
-const items=[['grid (all 8)',D.grid]].concat(D.fmts.filter(f=>D.videos[f]).map(f=>[f,D.videos[f]])).filter(x=>x[1]);
+const items=[['grid (all 8)',D.grid]].concat(D.fmts.filter(f=>D.videos[f]).map(f=>[f,D.videos[f]])).filter(x=>x[1]).map(([n,f])=>[n+', FLIP 0–0.1',f])
+ .concat([['grid (all 8)',D.grid05]].concat(D.fmts.map(f=>[f,(D.videos05||{})[f]])).filter(x=>x[1]).map(([n,f])=>[n+', FLIP 0–0.5',f]));
 const run=async()=>{
  if(!window.claude||!window.claude.use)return;
  const dl=await window.claude.use('downloads');if(!dl)return;

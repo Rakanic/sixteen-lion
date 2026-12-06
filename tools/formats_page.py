@@ -16,6 +16,8 @@ order = ["nvfp4", "fp16", "int8", "int4", "mxint8", "mxfp8", "mxfp6", "mxfp4"]
 fmts = [f for f in order if f in P["speed"]]
 videos = {f: f"{path}_{f}.mp4" for f in fmts if (d / f"{path}_{f}.mp4").exists()}
 grid = f"{path}_grid.mp4" if (d / f"{path}_grid.mp4").exists() else None
+videos05 = {f: f"{path}_{f}_s05.mp4" for f in fmts if (d / f"{path}_{f}_s05.mp4").exists()}  # same videos, FLIP map on the 0..0.5 scale
+grid05 = f"{path}_grid_s05.mp4" if (d / f"{path}_grid_s05.mp4").exists() else None
 
 
 def series(k):
@@ -28,7 +30,7 @@ data = dict(
     fmts=fmts, scene={f: P["speed"][f] for f in fmts + ["original"] if f in P["speed"]},
     requant={f: len(live["formats"][f]["requantized"]) for f in fmts}, nfits={f: live["formats"][f]["fits"] for f in fmts},
     tex=series("texture_ms"), gpu_ms=series("gpu_ms"), wall=series("wall_ms"), flip=P.get("flip_series", {}),
-    videos=videos, grid=grid,
+    videos=videos, grid=grid, videos05=videos05, grid05=grid05,
     stand=None if stand is None else dict(summary=stand["summary"], materials=stand["materials"], bc_mib_total=stand.get("bc_mib_total"),
                                           load_before=stand.get("load_before"), load_after=stand.get("load_after"), frames=stand.get("frames")),
 )
