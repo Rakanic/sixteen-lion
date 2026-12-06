@@ -354,7 +354,8 @@ class CudaDecoderV2:
             cs3 = torch.zeros(16)
             cs3[:9] = sa[1] * ws[1]
             self.i8_cs = torch.cat([sa[0] * ws[0], cs3]).float().to(device)
-            self.sa = (sa[0].item(), sa[1].item())
+            inv = 1.0 / sa  # fp32 reciprocal, the same value NeuralTexture.forward multiplies by
+            self.sa = (inv[0].item(), inv[1].item())
         self.blocks = torch.cuda.get_device_properties(device).multi_processor_count * 4
 
     @classmethod

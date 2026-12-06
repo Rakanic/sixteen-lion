@@ -60,7 +60,7 @@ struct Weights {
   // per-column output scale (activation scale x weight scale) [64 + 16], activation scales of the two inputs
   const uint2* w23_i8;
   const float* i8_cs;
-  float sa1, sa2;
+  float inv1, inv2;  // 1 / activation scale of the inputs of layers 2 and 3 (fp32, same value as the model)
 };
 constexpr int I8_FRAGS = 2 * N2 + 2 * N3;
 
@@ -175,9 +175,9 @@ __device__ __forceinline__ void mma_s8(int* d, const uint32_t* a, uint2 b) {
       : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b.x), "r"(b.y));
 }
 
-// ReLU + quantize 4 activations to [0, 127] with scale sa (round half to even, as torch.round) and pack
-__device__ __forceinline__ uint32_t q4(float a, float b, float c, float d, float sa) {
-  auto q = [sa](float x) { return uint32_t(min(127, max(0, __float2int_rn(__fdiv_rn(x, sa))))); };
+// ReLU + quantize 4 activations to [0, 127]: x * (1 / scale), round half to even (as torch.round), and pack
+__device__ __forceinline__ uint32_t q4(float a, float b, float c, float d, float inv) {
+  auto q = [inv](float x) { return uint32_t(min(127, max(0, __float2int_rn(__fmul_rn(x, inv))))); };
   return q(a) | (q(b) << 8) | (q(c) << 16) | (q(d) << 24);
 }
 
@@ -185,13 +185,13 @@ __device__ __forceinline__ uint32_t q4(float a, float b, float c, float d, float
 // takes N tiles 4j..4j+3; a0 = row gq of tiles 4j, 4j+1 (2 values each), a2 = tiles 4j+2, 4j+3,
 // a1/a3 = row gq + 8. The weights' input order is permuted to match (decoder.py, i8_perm).
 template <int NT>
-__device__ __forceinline__ void to_i8(const float (*acc)[4], uint32_t (*a)[4], float sa) {
+__device__ __forceinline__ void to_i8(const float (*acc)[4], uint32_t (*a)[4], float inv) {
 #pragma unroll
   for (int j = 0; j < NT / 4; ++j) {
-    a[j][0] = q4(acc[4 * j][0], acc[4 * j][1], acc[4 * j + 1][0], acc[4 * j + 1][1], sa);
-    a[j][1] = q4(acc[4 * j][2], acc[4 * j][3], acc[4 * j + 1][2], acc[4 * j + 1][3], sa);
-    a[j][2] = q4(acc[4 * j + 2][0], acc[4 * j + 2][1], acc[4 * j + 3][0], acc[4 * j + 3][1], sa);
-    a[j][3] = q4(acc[4 * j + 2][2], acc[4 * j + 2][3], acc[4 * j + 3][2], acc[4 * j + 3][3], sa);
+    a[j][0] = q4(acc[4 * j][0], acc[4 * j][1], acc[4 * j + 1][0], acc[4 * j + 1][1], inv);
+    a[j][1] = q4(acc[4 * j][2], acc[4 * j][3], acc[4 * j + 1][2], acc[4 * j + 1][3], inv);
+    a[j][2] = q4(acc[4 * j + 2][0], acc[4 * j + 2][1], acc[4 * j + 3][0], acc[4 * j + 3][1], inv);
+    a[j][3] = q4(acc[4 * j + 2][2], acc[4 * j + 2][3], acc[4 * j + 3][2], acc[4 * j + 3][3], inv);
   }
 }
 
@@ -390,9 +390,9 @@ __device__ __forceinline__ void compute(const Fetch& F, const Grid* grids, int b
   float acc2[N2][4], acc3[N3][4];
   if constexpr (I8) {
     uint32_t a2[2][4], a3[2][4];
-    to_i8<N1>(acc1, a2, wt.sa1);
+    to_i8<N1>(acc1, a2, wt.inv1);
     layer_i8<2, N2>(a2, s_w23, s_cs, s_bias + 64, acc2, lane);
-    to_i8<N2>(acc2, a3, wt.sa2);
+    to_i8<N2>(acc2, a3, wt.inv2);
     layer_i8<2, N3>(a3, s_w23 + 2 * N2 * 32, s_cs + 64, s_bias + 128, acc3, lane);
   } else {
     uint32_t a2[K2][4], a3[K3][4];

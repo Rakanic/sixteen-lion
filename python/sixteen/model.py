@@ -146,7 +146,8 @@ class NeuralTexture(nn.Module):
                     amax = h.detach().amax() / 127
                     self.act_scale[i] = amax if self.act_scale[i] == 0 else 0.99 * self.act_scale[i] + 0.01 * amax
             s = self.act_scale[i].clamp(min=1e-8)
-            h = h + (torch.round(h / s).clamp(0, 127) * s - h).detach()  # STE
+            inv = 1.0 / s  # multiply by the reciprocal (fp32), as the kernel does (a division per value is slow)
+            h = h + (torch.round(h * inv).clamp(0, 127) * s - h).detach()  # STE
             ws = l.weight.abs().amax(1, keepdim=True).clamp(min=1e-12) / 127
             wq = l.weight + (torch.round(l.weight / ws).clamp(-127, 127) * ws - l.weight).detach()
             h = torch.nn.functional.linear(h, wq, l.bias)
