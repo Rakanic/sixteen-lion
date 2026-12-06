@@ -589,3 +589,46 @@ flowchart LR
 #### Open
 - [ ] Idle-GPU decode time per format (`tools/bench_formats.py`)
 - [ ] Bistro: all visible materials, real-time render, split-screen demo (teammate)
+
+### 2026-12-05 · Real-time viewer and a decoder plugin for every format (Loren)
+
+> `build_source` picks the decoder for every fitted Bistro material (v2 FP4-direct / FP16 / INT8 layers, or the unpack path for 7 latent formats). The real-time path decodes only each material's pixels: ~0.5 ms for 14 materials at 1080p. A tornado server streams split-screen frames to a browser over an SSH tunnel.
+
+#### Before
+```mermaid
+flowchart LR
+  GB["G-buffer"] --> SRC["neural_source<br/>v1 / v2 only"]
+  SRC --> FULL["full-frame decode<br/>per material"]
+  FULL --> PNG["PNG / MP4<br/>offline"]
+```
+
+#### After
+```mermaid
+flowchart LR
+  GB["G-buffer<br/>(once per frame)"] --> BS{"build_source<br/>kind"}
+  BS -- "neural-v2*" --> V2["decoder v2"]
+  BS -- "neural-&lt;fmt&gt;" --> FMT["unpack decoder"]
+  BS -- "original*" --> AT["atlas"]
+  V2 --> BIN["per-material pixels<br/>(real-time path)"]
+  FMT --> BIN
+  BIN --> VIEW["viewer: JPEG over WebSocket<br/>split-screen, HUD"]
+```
+
+#### Decisions
+- **Real-time path decodes only each material's pixels** (seeds from the batch index, material id mixed into the frame). The seed-matched full-frame path stays as `exact_seeds=True` (bit-identical to `MixedSourceV2`) and is the default for `render_bistro`, `bistro_compare` and the demo tools.
+- **Other formats on Bistro are requantized previews** until per-format Bistro fits exist: the NVFP4 fit's latents quantized to the format, labelled in the HUD; no quality numbers from them.
+- **Viewer streams from the GPU machine** (no display there): one render thread, latest frame wins, token-protected WebSocket on 127.0.0.1.
+
+#### Results
+| BistroInterior/entrance, 1920x1080, busy GPU (other jobs at ~95 %) | ms |
+|---|---|
+| decode, 14 materials, real-time path (neural-v2 / mxfp8 / int8) | 0.49 / 0.50 / 0.47 |
+| decode, 14 materials, full-frame path (neural-v2) | ~3.0 |
+| texture stage: original (stf) / neural-v2 | 3.78 / 4.55 |
+| whole frame incl. TAA: original (stf) / neural-v2 (other jobs at ~33 %) | 14.8 / 17.6 |
+| viewer at 720p, split-screen, TAA: stream fps | 27–40 (JPEG encode 8–14 ms is the largest stage) |
+
+#### Open
+- [ ] Idle-GPU frame time at 1080p (`tools/bench_frame.py`); the busy-GPU stage times above the decode row are contention noise
+- [ ] Per-format Bistro fits so `neural-<fmt>` serves trained models instead of requantized previews
+- [ ] Footprint filtering in the renderer (decoder supports it; sources don't pass `duv` yet)
