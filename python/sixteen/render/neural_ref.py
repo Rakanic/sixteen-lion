@@ -73,7 +73,11 @@ RES = {"1k": 1024, "2k": 2048, "4k": 4096}
 
 def load_all_fits(scene, fit_dir, device="cuda", fmt="nvfp4", target=True, decode=True):
     """Every fitted Bistro material under `fit_dir` (<fit_dir>/bistro/<stem>/m/shade4/<fmt>/model.pt):
-    dicts with stem, scene index, ckpt, model, meta, target [H,W,9], decoded [H,W,9].
+    dicts with stem, scene index, indices, ckpt, model, meta, target [H,W,9], decoded [H,W,9].
+
+    `indices`: every scene material using this stem's textures (BistroInterior has duplicates, e.g. materials 28 and
+    64 are both MASTER_Wood_Painted3); `index` is the last of them (what this function always returned; neural_source
+    and the bistro_* tools use it).
 
     target=False / decode=False skip loading the training target / decoding every texel (each ~150 MB of GPU
     memory at 2k); the key is then None. Stems that are not materials of `scene` are skipped.
@@ -83,7 +87,11 @@ def load_all_fits(scene, fit_dir, device="cuda", fmt="nvfp4", target=True, decod
     from ..bistro_data import load_bistro_material
 
     fit_dir = pathlib.Path(fit_dir)
-    by_stem = {stem_of(m): i for i, m in enumerate(scene.materials) if m.base_color}
+    all_idx = {}
+    for i, m in enumerate(scene.materials):
+        if m.base_color:
+            all_idx.setdefault(stem_of(m), []).append(i)
+    by_stem = {k: v[-1] for k, v in all_idx.items()}
     fits = []
     for ck in sorted(glob.glob(str(fit_dir / f"bistro/*/m/shade4/{fmt}/model.pt"))):
         stem = pathlib.Path(ck).relative_to(fit_dir).parts[1]
@@ -92,7 +100,7 @@ def load_all_fits(scene, fit_dir, device="cuda", fmt="nvfp4", target=True, decod
         model, meta = load_fit(ck, device)
         tgt = load_bistro_material(stem).permute(1, 2, 0).contiguous().to(device) if target else None
         res = tgt.shape[0] if tgt is not None else RES[meta.get("cfg", {}).get("res", "2k")]
-        fits.append(dict(stem=stem, index=by_stem[stem], ckpt=ck, model=model, meta=meta, target=tgt,
+        fits.append(dict(stem=stem, index=by_stem[stem], indices=all_idx[stem], ckpt=ck, model=model, meta=meta, target=tgt,
                          decoded=decode_texels(model, res) if decode else None))
     return fits
 

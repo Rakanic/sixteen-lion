@@ -34,7 +34,8 @@ needs = lambda d: pytest.mark.skipif(not has_fits(d), reason=f"no fits in out/{d
 
 
 def one_material_dir(tmp, src, stem=STEM, extra_fmt=None):
-    """A fit dir with only `stem` from out/<src> (symlinked); extra_fmt also links the NVFP4 run as <extra_fmt>/."""
+    """A fit dir with only `stem` from out/<src> (symlinked); extra_fmt also links the NVFP4 run as <extra_fmt>/
+    (its checkpoint still says fmt "nvfp4")."""
     d = tmp / src
     run = OUT / src / "bistro" / stem / "m" / "shade4"
     dst = d / "bistro" / stem / "m" / "shade4"
@@ -86,7 +87,8 @@ def test_exact_path_is_bit_identical_to_mixed_source_v2(rig):
     r, scene = rig["r"], rig["scene"]
     src, info = build_source(r, scene, "neural-v2", OUT / "bistro-v2", exact_seeds=True)
     fits = load_all_fits(scene, OUT / "bistro-v2", target=False, decode=False)  # what neural_source builds
-    old = MixedSourceV2(AtlasSource(base_atlas(r), "stf"), {f["index"]: CudaDecoderV2.from_checkpoint(f["ckpt"]) for f in fits}, fp4=True)
+    decs = {f["stem"]: CudaDecoderV2.from_checkpoint(f["ckpt"]) for f in fits}
+    old = MixedSourceV2(AtlasSource(base_atlas(r), "stf"), {i: decs[f["stem"]] for f in fits for i in f["indices"]}, fp4=True)
     assert info["fits"] == sorted(f["stem"] for f in fits) and info["requantized"] == []
     for frame in (0, 5):
         t_new, a_new = sample(src, rig["px"], frame)
@@ -142,7 +144,7 @@ def check_against_decoder(src, kind, index, frame=5):
     tex, _ = sample(src, px, frame)
     dec = src.decoders[index]
     uvt = torch.stack([px["uv"][:, 0], 1 - px["uv"][:, 1]], -1)
-    fr = mix_frame(frame, index)
+    fr = src.kernel_frame(frame, index)
     assert torch.equal(tex, src.call(dec, uvt, fr).clamp(0, 1))
     ref = dec.reference(uvt, fr).clamp(0, 1)
     err = (tex - ref).abs()
@@ -205,11 +207,55 @@ def test_requantized_fp16_agrees_with_decoder_v2(rig, tmp_path):
 
 @needs("bistro-v2")
 def test_per_format_checkpoint_is_preferred(rig, tmp_path):
-    d = one_material_dir(tmp_path, "bistro-v2", extra_fmt="mxfp8")
+    """A <fmt>/model.pt (here: the NVFP4 run re-saved with fmt "mxfp8") is used as is, not requantized."""
+    d = one_material_dir(tmp_path, "bistro-v2")
+    run = OUT / "bistro-v2" / "bistro" / STEM / "m" / "shade4" / "nvfp4"
+    own = d / "bistro" / STEM / "m" / "shade4" / "mxfp8"
+    own.mkdir()
+    ck = torch.load(run / "model.pt", weights_only=False, map_location="cpu")
+    ck["fmt"] = "mxfp8"
+    torch.save(ck, own / "model.pt")
+    (own / "metrics.json").write_text((run / "metrics.json").read_text())
     src, info = build_source(rig["r"], rig["scene"], "neural-mxfp8", d)
     assert info["requantized"] == [] and "requantized" not in info["label"]
     assert info["per_material"][0]["ckpt"].endswith("mxfp8/model.pt")
     check_against_decoder(src, "neural-mxfp8", src.mats[0])
+
+
+@needs("bistro-v2")
+def test_per_format_checkpoint_with_wrong_stored_format_raises(rig, tmp_path):
+    with pytest.raises(ValueError, match="trained for 'nvfp4'"):
+        build_source(rig["r"], rig["scene"], "neural-mxfp8", one_material_dir(tmp_path, "bistro-v2", extra_fmt="mxfp8"))
+
+
+@needs("bistro-v2")
+@pytest.mark.parametrize("exact", [False, True])
+def test_empty_pixel_set(rig, exact):
+    src, _ = build_source(rig["r"], rig["scene"], "neural-v2", OUT / "bistro-v2", exact_seeds=exact)
+    e = torch.empty(0, device="cuda")
+    tex, alpha = src.sample(e.view(0, 2), e.view(0, 4), e.long(), e.long(), 3)
+    assert tex.shape == (0, 9) and alpha.shape == (0,) and src.decode_ms == 0.0
+
+
+@pytest.mark.skipif(not has_fits("bistro-v2", "MASTER_Wood_Painted3"), reason="no Wood_Painted3 fit in out/bistro-v2")
+@pytest.mark.parametrize("kind", ["neural-v2", "neural-mxfp8"])
+def test_duplicate_scene_materials_share_one_decoder(rig, tmp_path, kind):
+    """BistroInterior materials 28 and 64 both use MASTER_Wood_Painted3: both are served by its fit, in one launch."""
+    stem = "MASTER_Wood_Painted3"
+    idx = [i for i, m in enumerate(rig["scene"].materials) if m.base_color and m.base_color.startswith(stem + "_")]
+    assert len(idx) >= 2
+    for exact in (False, True):
+        src, info = build_source(rig["r"], rig["scene"], kind, one_material_dir(tmp_path / str(exact), "bistro-v2", stem), exact_seeds=exact)
+        assert src.mats == idx and src.groups == [idx] and info["per_material"][0]["indices"] == idx
+        px = one_material_batch(idx[0], n=4096)
+        px["mat"][1::2] = idx[1]
+        tex, _ = sample(src, px, 2)
+        assert len(src._events) == 1  # one decoder launch for both materials
+        uvt = torch.stack([px["uv"][:, 0], 1 - px["uv"][:, 1]], -1)
+        dec = src.decoders[idx[0]]
+        assert src.decoders[idx[1]] is dec
+        want = src.call(dec, uvt, 2 if exact else src.kernel_frame(2, idx[1])).clamp(0, 1)
+        assert torch.equal(tex, want)
 
 
 # ---------------------------------------------------------------- every kind builds and samples

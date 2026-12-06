@@ -1,16 +1,22 @@
 """Per-stage frame time of the renderer for several texture sources (build_source kinds), on a shared GPU.
 
-    pixi run python tools/bench_frame.py                                     # original, neural-v2, neural-mxfp8, neural-int8 at 1080p
+    pixi run python tools/bench_frame.py          # original, original-stf, neural-v2, neural-mxfp8, neural-int8 at 1080p
     pixi run python tools/bench_frame.py --sources original neural-v2 --frames 100 --size 1280x720 --camera bar
 
 Per frame: one jittered raster (shared by every source: same G-buffer), then for each source, in an order rotated
 every frame so GPU contention from other jobs hits all sources alike:
   stage pass   texture + shade through Renderer.render(gb=..., timing=True) (synchronized wall time per stage),
                then TAA resolve (synchronized), and the source's decode_ms (CUDA events around its decoder launches);
-  frame pass   raster + texture + shade + TAA with no intermediate synchronization, one sync at the end (wall time):
-               what a frame costs when the stages overlap, and what the stage sum overestimates.
-Reported: medians over --frames frames after --warmup frames. raster is measured once per frame and shown on
-every row. The JSON records the GPU, and the utilisation of the GPU by other processes sampled with nvidia-smi
+  frame pass   raster + texture + shade + TAA without the per-stage synchronizations, one sync at the end (wall
+               time). Not sync-free: the renderer's valid-pixel nonzero and the source's binning (bincount().tolist()
+               in the real-time path; nonzero and pixel_id.max() per fit in the exact path) still block the host, so
+               the GPU drains there; the CPU-side work between those points can overlap the GPU.
+Reported: medians over --frames frames after --warmup frames ("sum" is the median of the per-frame stage sums,
+not the sum of the medians). raster is measured once per frame and shown on every row.
+Rows are labelled by their lookup. Compare neural rows with "original (stf)": both use one stochastic bilinear tap
+on the original level 0 for unfitted pixels, while the neural rows skip the lookup for fitted pixels and decode
+instead. "original (trilinear)" filters every pixel through the mip pyramid: a different (costlier) filter, not a
+like-for-like baseline. The JSON records the GPU, and the utilisation of the GPU by other processes sampled with nvidia-smi
 before this process starts GPU work and again after the run; if it is high, the numbers are busy-GPU numbers.
 """
 
@@ -26,7 +32,30 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-DEFAULT_SOURCES = ["original", "neural-v2", "neural-mxfp8", "neural-int8"]
+DEFAULT_SOURCES = ["original", "original-stf", "neural-v2", "neural-mxfp8", "neural-int8"]
+
+
+def row_name(kind):
+    return {"original": "original (trilinear)", "original-stf": "original (stf)"}.get(kind, kind)
+
+
+def pixels_note(kind, exact):
+    """What each row does for unfitted and fitted pixels."""
+    if kind == "original":
+        return "every pixel: trilinear lookup in the original mip pyramids (deterministic)"
+    if kind == "original-stf":
+        return "every pixel: one stochastic bilinear tap on the original level 0"
+    if kind == "neural-ref":
+        return "every pixel: one stochastic bilinear tap in an atlas where fitted materials hold their PyTorch-decoded texels"
+    if exact:
+        return ("every pixel: stochastic bilinear tap on the original level 0; then each fit decodes a full frame "
+                "(screen-index seeds) and overwrites its pixels")
+    return ("unfitted pixels: stochastic bilinear tap on the original level 0 (only those pixels); fitted pixels: no "
+            "atlas lookup, the fit's decoder runs on only its own pixels (one output-space STF tap, decoded)")
+
+
+def fmt_pct(v):
+    return "n/a" if v is None else f"{v:.0f} %"
 
 
 def smi(query, kind="gpu"):
@@ -123,7 +152,8 @@ def main():
             taa[k].resolve(out["rgb"], gb, cam, W, H)
             sync()
             ms_taa = (time.perf_counter() - t) * 1e3
-            # frame pass: everything, no intermediate syncs (a second TAA instance would double the history; reuse)
+            # frame pass: no per-stage syncs (host still blocks on the renderer's nonzero and the source's binning);
+            # reuses the source's TAA instance (history is updated twice per frame; same cost)
             sync()
             t = time.perf_counter()
             gb2 = r.rasterize(cam, W, H, jit)
@@ -143,16 +173,9 @@ def main():
         del gb
     after = gpu_load(uuid)
 
-    busy = max(before["util_mean"] or 0, after["util_mean"] or 0) > 20
+    known = [u for u in (before["util_mean"], after["util_mean"]) if u is not None]
+    busy = (max(known) > 20) if known else None  # None: nvidia-smi gave no reading
     med = {k: {s: statistics.median(v) for s, v in st[k].items()} for k in srcs}
-    tag = "BUSY GPU (shared with other jobs): " if busy else ""
-    print(f"\n{tag}{props.name}, {a.scene}/{cam_name} {W}x{H}, median of {a.frames} frames (ms); other processes' GPU util "
-          f"{before['util_mean']:.0f} % before, {after['util_mean']:.0f} % after")
-    hdr = f"{'source':20s} {'raster':>7s} {'texture':>8s} {'(decode)':>9s} {'shade':>7s} {'taa':>7s} {'sum':>7s} {'frame':>7s}"
-    print(hdr)
-    for k in srcs:
-        m = med[k]
-        print(f"{k:20s} {m['raster']:7.2f} {m['texture']:8.2f} {m['decode']:9.3f} {m['shade']:7.2f} {m['taa']:7.2f} {m['stage_sum']:7.2f} {m['frame']:7.2f}")
 
     res = dict(
         scene=a.scene, camera=cam_name, size=[W, H], frames=a.frames, warmup=a.warmup, fit=a.fit, exact_seeds=a.exact_seeds,
@@ -162,17 +185,30 @@ def main():
                                            "before any GPU work; after: after the run)"),
         busy_gpu=busy,
         label=("busy-GPU numbers: the GPU was shared with other jobs during the run; absolute times are inflated and noisy, "
-               "relative comparisons (sources interleaved per frame) are fairer" if busy else "GPU otherwise idle"),
+               "relative comparisons (sources interleaved per frame) are fairer" if busy
+               else "GPU load of other processes unknown (nvidia-smi gave no reading)" if busy is None else "GPU otherwise idle"),
         method=("per frame one shared jittered raster; per source (order rotated per frame) a synchronized stage pass "
-                "(Renderer.render timing=True, then TAA) and an unsynchronized frame pass (raster+texture+shade+TAA, one sync); "
-                "decode = CUDA events around the decoder launches inside texture; medians"),
-        median_ms=med,
-        sources={k: dict(label=infos[k]["label"], fits=infos[k]["fits"], requantized=infos[k]["requantized"], bytes=infos[k]["bytes"])
-                 for k in srcs},
+                "(Renderer.render timing=True, then TAA) and a frame pass without per-stage syncs (raster+texture+shade+TAA, "
+                "one sync at the end; the renderer's valid-pixel nonzero and the source's binning still sync the host); "
+                "decode = CUDA events around the decoder launches inside texture; medians; stage_sum = median of per-frame sums"),
+        baseline=("compare neural rows with 'original (stf)' (same stochastic tap on unfitted pixels); 'original (trilinear)' "
+                  "is a different, costlier filter over every pixel, not a like-for-like baseline"),
+        median_ms={row_name(k): med[k] for k in srcs},
+        sources={row_name(k): dict(kind=k, pixels=pixels_note(k, a.exact_seeds), label=infos[k]["label"], fits=infos[k]["fits"],
+                                   requantized=infos[k]["requantized"], bytes=infos[k]["bytes"]) for k in srcs},
     )
     out = pathlib.Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1))
+
+    tag = "BUSY GPU (shared with other jobs): " if busy else ""
+    print(f"\n{tag}{props.name}, {a.scene}/{cam_name} {W}x{H}, median of {a.frames} frames (ms); other processes' GPU util "
+          f"{fmt_pct(before['util_mean'])} before, {fmt_pct(after['util_mean'])} after")
+    print(f"{'source':22s} {'raster':>7s} {'texture':>8s} {'(decode)':>9s} {'shade':>7s} {'taa':>7s} {'sum':>7s} {'frame':>7s}")
+    for k in srcs:
+        m = med[k]
+        print(f"{row_name(k):22s} {m['raster']:7.2f} {m['texture']:8.2f} {m['decode']:9.3f} {m['shade']:7.2f} {m['taa']:7.2f} "
+              f"{m['stage_sum']:7.2f} {m['frame']:7.2f}")
     print(f"wrote {out}")
 
 

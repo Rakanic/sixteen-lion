@@ -17,7 +17,26 @@
  },
  "gpu_load_other_processes": {
   "before": {
-   "util_mean": 95.8,
+   "util_mean": 30.6,
+   "util_max": 35.0,
+   "samples": 10,
+   "other_compute_apps": [
+    {
+     "pid": 2934146,
+     "used_mib": 13182.0
+    },
+    {
+     "pid": 2934147,
+     "used_mib": 12562.0
+    },
+    {
+     "pid": 3119813,
+     "used_mib": 938.0
+    }
+   ]
+  },
+  "after": {
+   "util_mean": 34.0,
    "util_max": 98.0,
    "samples": 10,
    "other_compute_apps": [
@@ -30,27 +49,8 @@
      "used_mib": 12562.0
     },
     {
-     "pid": 3102770,
-     "used_mib": 10088.0
-    }
-   ]
-  },
-  "after": {
-   "util_mean": 29.6,
-   "util_max": 74.0,
-   "samples": 10,
-   "other_compute_apps": [
-    {
-     "pid": 2934146,
-     "used_mib": 13182.0
-    },
-    {
-     "pid": 2934147,
-     "used_mib": 12562.0
-    },
-    {
-     "pid": 3106501,
-     "used_mib": 1970.0
+     "pid": 3120606,
+     "used_mib": 550.0
     }
    ]
   },
@@ -58,47 +58,59 @@
  },
  "busy_gpu": true,
  "label": "busy-GPU numbers: the GPU was shared with other jobs during the run; absolute times are inflated and noisy, relative comparisons (sources interleaved per frame) are fairer",
- "method": "per frame one shared jittered raster; per source (order rotated per frame) a synchronized stage pass (Renderer.render timing=True, then TAA) and an unsynchronized frame pass (raster+texture+shade+TAA, one sync); decode = CUDA events around the decoder launches inside texture; medians",
+ "method": "per frame one shared jittered raster; per source (order rotated per frame) a synchronized stage pass (Renderer.render timing=True, then TAA) and a frame pass without per-stage syncs (raster+texture+shade+TAA, one sync at the end; the renderer's valid-pixel nonzero and the source's binning still sync the host); decode = CUDA events around the decoder launches inside texture; medians; stage_sum = median of per-frame sums",
+ "baseline": "compare neural rows with 'original (stf)' (same stochastic tap on unfitted pixels); 'original (trilinear)' is a different, costlier filter over every pixel, not a like-for-like baseline",
  "median_ms": {
-  "original": {
-   "raster": 3.2651228830218315,
-   "texture": 11.57033396884799,
-   "shade": 4.256223328411579,
-   "taa": 7.4173216708004475,
-   "stage_sum": 35.0256753154099,
+  "original (trilinear)": {
+   "raster": 2.5527472607791424,
+   "texture": 8.933993987739086,
+   "shade": 2.036169171333313,
+   "taa": 2.69974023103714,
+   "stage_sum": 21.864067763090134,
    "decode": 0.0,
-   "frame": 29.726802837103605
+   "frame": 19.838741049170494
+  },
+  "original (stf)": {
+   "raster": 2.5527472607791424,
+   "texture": 3.779399674385786,
+   "shade": 1.9756089895963669,
+   "taa": 2.670757472515106,
+   "stage_sum": 16.842328943312168,
+   "decode": 0.0,
+   "frame": 14.772421680390835
   },
   "neural-v2": {
-   "raster": 3.2651228830218315,
-   "texture": 5.818930454552174,
-   "shade": 2.4116002023220062,
-   "taa": 6.175225134938955,
-   "stage_sum": 30.674468725919724,
-   "decode": 0.47494399920105934,
-   "frame": 22.78663357719779
+   "raster": 2.5527472607791424,
+   "texture": 4.5510404743254185,
+   "shade": 2.0210579968988895,
+   "taa": 2.7086525224149227,
+   "stage_sum": 18.89127679169178,
+   "decode": 0.48807999258860946,
+   "frame": 17.56569417193532
   },
   "neural-mxfp8": {
-   "raster": 3.2651228830218315,
-   "texture": 7.092953659594059,
-   "shade": 2.3904512636363506,
-   "taa": 6.881850305944681,
-   "stage_sum": 24.719891604036093,
-   "decode": 0.5142239998094738,
-   "frame": 30.693224631249905
+   "raster": 2.5527472607791424,
+   "texture": 4.521120805293322,
+   "shade": 2.0010205917060375,
+   "taa": 3.1309672631323338,
+   "stage_sum": 19.079748541116714,
+   "decode": 0.49686399893835187,
+   "frame": 19.29258042946458
   },
   "neural-int8": {
-   "raster": 3.2651228830218315,
-   "texture": 7.380085997283459,
-   "shade": 4.31809714064002,
-   "taa": 7.749432232230902,
-   "stage_sum": 33.21090526878834,
-   "decode": 0.4788160063326359,
-   "frame": 22.675021551549435
+   "raster": 2.5527472607791424,
+   "texture": 4.788888152688742,
+   "shade": 1.9510681740939617,
+   "taa": 2.6354161091148853,
+   "stage_sum": 20.03805572167039,
+   "decode": 0.4659839980304241,
+   "frame": 17.493208404630423
   }
  },
  "sources": {
-  "original": {
+  "original (trilinear)": {
+   "kind": "original",
+   "pixels": "every pixel: trilinear lookup in the original mip pyramids (deterministic)",
    "label": "original textures (trilinear)",
    "fits": [],
    "requantized": [],
@@ -108,7 +120,21 @@
     "atlas_fp16": 3959599572
    }
   },
+  "original (stf)": {
+   "kind": "original-stf",
+   "pixels": "every pixel: one stochastic bilinear tap on the original level 0",
+   "label": "original textures (stochastic bilinear tap)",
+   "fits": [],
+   "requantized": [],
+   "bytes": {
+    "neural": 0.0,
+    "bc_top": 0,
+    "atlas_fp16": 3959599572
+   }
+  },
   "neural-v2": {
+   "kind": "neural-v2",
+   "pixels": "unfitted pixels: stochastic bilinear tap on the original level 0 (only those pixels); fitted pixels: no atlas lookup, the fit's decoder runs on only its own pixels (one output-space STF tap, decoded)",
    "label": "neural-v2: CUDA decoder v2, NVFP4 latents, FP4-direct layer 1; 14 fits (out/bistro-v2), real-time",
    "fits": [
     "MASTER_Bistro_Main_Door",
@@ -133,6 +159,8 @@
    }
   },
   "neural-mxfp8": {
+   "kind": "neural-mxfp8",
+   "pixels": "unfitted pixels: stochastic bilinear tap on the original level 0 (only those pixels); fitted pixels: no atlas lookup, the fit's decoder runs on only its own pixels (one output-space STF tap, decoded)",
    "label": "neural-mxfp8: unpack decoder, mxfp8 latents, requantized preview from NVFP4 fits (14 of 14) (out/bistro-v2), real-time",
    "fits": [
     "MASTER_Bistro_Main_Door",
@@ -172,6 +200,8 @@
    }
   },
   "neural-int8": {
+   "kind": "neural-int8",
+   "pixels": "unfitted pixels: stochastic bilinear tap on the original level 0 (only those pixels); fitted pixels: no atlas lookup, the fit's decoder runs on only its own pixels (one output-space STF tap, decoded)",
    "label": "neural-int8: unpack decoder, int8 latents, requantized preview from NVFP4 fits (14 of 14) (out/bistro-v2), real-time",
    "fits": [
     "MASTER_Bistro_Main_Door",
