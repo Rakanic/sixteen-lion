@@ -160,5 +160,52 @@
    "psnr_unseen": 36.25413786270076,
    "flip_unseen": 0.045690156519412994
   }
+ },
+ "vs_fp16": {
+  "_about": "FLIP; fp16 = fp16 latents (20 bpt), unquantized weights; same training (20k steps, mid grid, texel + 4 x shading, seed 0). fp16 bilinear for castle/metal_plate/rough_wood from results/shading-control.",
+  "per_material": {
+   "castle_brick_07": {
+    "fp16_bilinear": 0.035326842218637466,
+    "fp16_bilerp4": 0.02599746050933997,
+    "nvfp4_bilinear": 0.05536549662550291,
+    "nvfp4_bilerp4_fp4direct": 0.04298875108361244
+   },
+   "metal_plate": {
+    "fp16_bilinear": 0.03182171285152435,
+    "fp16_bilerp4": 0.02338726632297039,
+    "nvfp4_bilinear": 0.04216696694493294,
+    "nvfp4_bilerp4_fp4direct": 0.035396347443262734
+   },
+   "rough_wood": {
+    "fp16_bilinear": 0.03807567929228147,
+    "fp16_bilerp4": 0.02750120311975479,
+    "nvfp4_bilinear": 0.052527591586112976,
+    "nvfp4_bilerp4_fp4direct": 0.038993307699759804
+   },
+   "aerial_rocks_02": {
+    "fp16_bilinear": 0.04451045021414757,
+    "fp16_bilerp4": 0.0354070800046126,
+    "nvfp4_bilinear": 0.06609181314706802,
+    "nvfp4_bilerp4_fp4direct": 0.052145679791768394
+   },
+   "denim_fabric": {
+    "fp16_bilinear": 0.03692438453435898,
+    "fp16_bilerp4": 0.02708127722144127,
+    "nvfp4_bilinear": 0.06128211443622907,
+    "nvfp4_bilerp4_fp4direct": 0.040089499205350876
+   },
+   "rusty_metal_02": {
+    "fp16_bilinear": 0.02789958566427231,
+    "fp16_bilerp4": 0.01932520791888237,
+    "nvfp4_bilinear": 0.03641384467482567,
+    "nvfp4_bilerp4_fp4direct": 0.030027591933806736
+   }
+  },
+  "mean_change": {
+   "nvfp4_bilinear_vs_fp16_bilinear_pct": 45.35991386766999,
+   "nvfp4_bilerp4_vs_fp16_bilinear_pct": 11.44750202477175,
+   "nvfp4_bilerp4_vs_fp16_bilerp4_pct": 51.53051839791066,
+   "fp16_bilerp4_vs_fp16_bilinear_pct": -26.42150223259992
+  }
  }
 }

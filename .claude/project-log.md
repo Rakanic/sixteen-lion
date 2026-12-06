@@ -533,6 +533,7 @@ flowchart LR
 
 #### Decisions
 - **bilerp4 replaces concat4 as the FP4-direct model.** The A scale is per pixel row and per texel, so the bilinear weight costs a multiply and an E4M3 rounding per scale byte; with tied weights it is exactly the bilinear model.
+- **The gain is architectural, not a cheaper 4-bit cost.** bilerp4 also improves fp16 latents by −26 %; the 4-bit cost against its own fp16 version (+52 %) matches bilinear's (+45 %). FP4-direct gets it for free.
 - **Rendering-aware rounding works on FP4-direct models** (castle, 2 seeds: one-part −12.5 %, two-part −7.3 %), but rounded concat4 still trails rounded bilinear (+6.3 %, +3.3 %); bilerp4 is what closes the gap.
 
 #### Results
@@ -543,6 +544,7 @@ flowchart LR
 | bilerp4, one-part NVFP4 W1 (2 seeds) | 0.0430 | −23 % |
 | bilerp4, 6 materials, seed 0 | — | −16 to −35 % (mean −23 %) |
 | E4M3 rounding of scale × weight (vs exact) | 0.0430 vs 0.0423 | +1.7 % cost |
+| vs fp16 latents, 6 materials (20 bpt) | bilerp4 NVFP4 vs fp16 bilinear +11 %; vs fp16 bilerp4 +52 % | bilinear NVFP4 vs fp16 bilinear +45 % |
 
 #### Open
 - [ ] Bistro refit with `configs/bistro-bilerp4.yaml` (Loren has the data)
