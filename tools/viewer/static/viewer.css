@@ -33,3 +33,27 @@ html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 13px/
 #flipbar { white-space: nowrap; }
 #flipbar .bar { display: inline-block; width: 160px; height: 10px; vertical-align: middle; border: 1px solid #888;
   background: linear-gradient(to right, #000004, #1d1147, #51127c, #832681, #b73779, #e75263, #fc8961, #fec488, #fcfdbf); }
+
+#score { position: fixed; left: 8px; right: 8px; bottom: 40px; max-height: 55%; overflow: auto; padding: 6px 10px;
+  background: rgba(20, 20, 20, 0.9); border-radius: 6px; font-size: 12px; }
+#score .score-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 4px; }
+#score .score-head .title { font-weight: 600; }
+#score .score-head label { white-space: nowrap; }
+#score .warn { color: #fc6; }
+#score .caveat { margin-top: 4px; font-size: 11px; line-height: 1.3; }
+#score-cost { margin-bottom: 3px; font: 11px/1.3 ui-monospace, monospace; }
+#score-table { border-collapse: collapse; font: 12px/1.35 ui-monospace, monospace; width: 100%; }
+#score-table th, #score-table td { padding: 1px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid #333; }
+#score-table th { color: #bbb; font-weight: normal; }
+#score-table th.grp { color: #eee; font-weight: 600; text-align: center; border-bottom: 1px solid #555; }
+#score-table th.sep, #score-table td.sep { border-left: 1px solid #555; }
+#score-table td.src, #score-table th.src { text-align: left; }
+#score-table tr.onscreen td.src { color: #fff; }
+#score-table .better { color: #8d8; }
+#score-table .worse { color: #e99; }
+#score-table .same { color: #aaa; }
+#score-table .na { color: #666; }
+.badge { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 3px; font: 10px/1.5 system-ui, sans-serif; background: #444; color: #ddd; }
+.badge.warn { background: #6a4a00; color: #fd8; }
+.badge.base { background: #234; color: #9cf; }
+.badge.ref { background: #333; color: #ccc; border: 1px solid #777; }
