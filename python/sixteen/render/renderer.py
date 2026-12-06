@@ -41,13 +41,21 @@ class Renderer:
         self.store = TextureStore(scene, device)
 
     @torch.no_grad()
-    def render(self, source, cam, W, H, frame=0, jitter=(0.0, 0.0), **shade_kw):
+    def rasterize(self, cam, W, H, jitter=(0.0, 0.0)):
+        """G-buffer only; pass it to render(gb=...) to texture and shade one raster with several sources."""
+        return rasterize_gbuffer(self.ctx, self.sg, cam, W, H, jitter)
+
+    @torch.no_grad()
+    def render(self, source, cam, W, H, frame=0, jitter=(0.0, 0.0), gb=None, timing=True, **shade_kw):
+        """gb: a G-buffer from rasterize() for the same cam/W/H/jitter (raster is then skipped, ms["raster"] = 0).
+        timing=False skips the per-stage synchronizations (ms is then empty), for the real-time path."""
         ms = {}
-        sync = torch.cuda.synchronize
+        sync = torch.cuda.synchronize if timing else (lambda: None)
         t = time.perf_counter()
         sync()
-        gb = rasterize_gbuffer(self.ctx, self.sg, cam, W, H, jitter)
-        sync()
+        if gb is None:
+            gb = rasterize_gbuffer(self.ctx, self.sg, cam, W, H, jitter)
+            sync()
         ms["raster"], t = (time.perf_counter() - t) * 1e3, time.perf_counter()
 
         sel = gb["valid"].reshape(-1).nonzero()[:, 0]  # pixel ids in raster order: also the STF seeds
@@ -65,6 +73,8 @@ class Renderer:
         sync()
         ms["shade"] = (time.perf_counter() - t) * 1e3
         ms["total"] = sum(ms.values())
+        if not timing:
+            ms = {}
         return dict(rgb=img.view(H, W, 3), gb=gb, alpha=alpha, ms=ms)
 
     def accumulate(self, source, cam, W, H, n, start=0, **kw):
