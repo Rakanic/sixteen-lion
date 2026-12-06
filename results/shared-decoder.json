@@ -1,0 +1,49 @@
+{
+ "_about": "model D (bilerp4, NVFP4 latents, FP4-direct W1): one MLP shared by 6 materials vs one MLP each; same steps and per-material batch",
+ "per_material": {
+  "castle_brick_07": {
+   "shared_flip": 0.05254230027397474,
+   "own_flip": 0.04298875108361244,
+   "change_pct": 22.22336995038725,
+   "bpt_shared": 5.6337540944417315,
+   "bpt_own": 5.677524566650391
+  },
+  "metal_plate": {
+   "shared_flip": 0.0449368879199028,
+   "own_flip": 0.035396347443262734,
+   "change_pct": 26.9534603589614,
+   "bpt_shared": 5.6337540944417315,
+   "bpt_own": 5.677524566650391
+  },
+  "rough_wood": {
+   "shared_flip": 0.04973685493071874,
+   "own_flip": 0.038993307699759804,
+   "change_pct": 27.552284904071158,
+   "bpt_shared": 5.6337540944417315,
+   "bpt_own": 5.677524566650391
+  },
+  "aerial_rocks_02": {
+   "shared_flip": 0.06142308562994003,
+   "own_flip": 0.052145679791768394,
+   "change_pct": 17.791322071586357,
+   "bpt_shared": 5.6337540944417315,
+   "bpt_own": 5.677524566650391
+  },
+  "denim_fabric": {
+   "shared_flip": 0.053603911151488624,
+   "own_flip": 0.040089499205350876,
+   "change_pct": 33.710603060698595,
+   "bpt_shared": 5.6337540944417315,
+   "bpt_own": 5.677524566650391
+  },
+  "rusty_metal_02": {
+   "shared_flip": 0.05752350389957428,
+   "own_flip": 0.030027591933806736,
+   "change_pct": 91.5688211907899,
+   "bpt_shared": 5.6337540944417315,
+   "bpt_own": 5.677524566650391
+  }
+ },
+ "mean_change_pct": 36.633310256082446,
+ "train_s": 3213.4985632896423
+}
