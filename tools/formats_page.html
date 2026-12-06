@@ -69,7 +69,8 @@ tr.base td{background:var(--zone);font-weight:600}
 <section class="band" id="videos"><h2>Each format, with its numbers burned in</h2>
 <div class="tabs" id="vtabs" role="group" aria-label="Format"></div>
 <video id="onev" muted autoplay loop playsinline controls></video>
-<p class="note">Overlay per frame: memory, this frame's texture ms, frame GPU ms and fps from the timing pass (vs NVFP4 at the same frame), and the running FLIP.</p></section>
+<p class="note">Overlay per frame: memory, this frame's texture ms, frame GPU ms and fps from the timing pass (vs NVFP4 at the same frame), and the running FLIP.</p>
+<div id="dl" hidden><h3>Download the videos (MP4, 1280×720)</h3><div class="tabs" id="dlbtns" role="group" aria-label="Download"></div><p class="note" id="dlmsg" aria-live="polite"></p></div></section>
 
 <section class="band zone" id="standalone"><h2>Each material alone: one 1080p frame of a single texture</h2>
 <p class="note" id="standnote"></p>
@@ -164,5 +165,22 @@ document.getElementById('methodtxt').innerHTML=[
  `Memory: neural bytes as each format's decoder stores them (latents + MLP; NVFP4 counts layer-1 weights at 16 bits); "× BC" is against the BC top mip of the same materials.`,
  (F.some(pre)?`Formats other than NVFP4 run the unpack decoder. Where no checkpoint trained for that format exists yet, its latents are the NVFP4 fit's requantized ("preview"): the storage layout and kernel are the same, so speed and memory are final, but accuracy is not the per-format-trained model's. Per-format training is next; accuracy and videos get re-measured then.`:`Formats other than NVFP4 run the unpack decoder on checkpoints trained for that format (same bilerp4 model and recipe as the 6-material format study: layer-1 weights unquantized). NVFP4 is the headline fit with FP4-direct layer-1 weights.`),
  `Fits: ${esc(D.fit)} (bilerp4 model, ${D.nfits.nvfp4} BistroInterior materials). Torch ${esc(D.torch||'')}.`].map(s=>`<p>${s}</p>`).join('');
+{ // downloads: the viewer's frame blocks <a download>, so saves go through the downloads capability
+const box=document.getElementById('dl'),bt=document.getElementById('dlbtns'),msg=document.getElementById('dlmsg');
+const items=[['grid (all 8)',D.grid]].concat(D.fmts.filter(f=>D.videos[f]).map(f=>[f,D.videos[f]])).filter(x=>x[1]);
+const run=async()=>{
+ if(!window.claude||!window.claude.use)return;
+ const dl=await window.claude.use('downloads');if(!dl)return;
+ bt.innerHTML=items.map(([n,f])=>`<button type="button" data-f="${esc(f)}">${esc(n)}</button>`).join('');box.hidden=false;
+ bt.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;
+  b.disabled=true;msg.textContent=`Fetching ${f}…`;
+  try{const blob=await (await fetch(f)).blob();msg.textContent=`Saving ${f} (${(blob.size/1048576).toFixed(1)} MiB)…`;
+   await dl.save({filename:f,data:blob});msg.textContent=`Saved ${f}.`}
+  catch(err){const c=err&&err.code;msg.textContent=c==='declined'?'Download cancelled.':c==='rate_limited'?'Another download is waiting for confirmation; try again in a moment.':`Could not save ${f}${c?' ('+c+')':''}.`;
+   if(c==='unavailable'||c==='host_unavailable'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed')box.hidden=true}
+  finally{b.disabled=false}});
+};
+run().catch(()=>{});
+}
 }
 </script></body></html>
