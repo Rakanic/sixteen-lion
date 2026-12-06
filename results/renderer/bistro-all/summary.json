@@ -1,0 +1,1249 @@
+{
+ "protocol": {
+  "scene": "BistroInterior",
+  "cameras": {
+   "entrance": "eye (6.5,1.7,4.5) target (4.5,1.6,-8)",
+   "bar": "eye (1,1.7,-2) target (9,1.5,-9)"
+  },
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 32,
+  "ambient": 0.3,
+  "fits": "out/bistro-bilerp4 (configs/bistro-bilerp4-all.yaml): bilerp4, NVFP4 latents, one-term NVFP4 layer-1 weights, mid grid, 20000 steps, texel + 4x shading loss",
+  "neural": "CUDA decoder v2, FP4-direct layer 1, output-space stochastic filtering, seed = screen pixel index",
+  "reference": "original (decoded BC) textures through the same atlas path, same jitter and tap seeds; unfitted materials use original textures in both renders",
+  "flip": "flip_evaluator LDR, applyMagma=False; 'neural pixels' = mean over pixels whose material has a fit",
+  "bytes": "neural = latents + MLP (MLP counted at 16 bits); BC = BaseColor + Normal + Specular top level (no mips) of the same materials",
+  "tool": "tools/bistro_compare.py (--materials configs/bistro-bilerp4.yaml for the ten)"
+ },
+ "scene": {
+  "all56-entrance": {
+   "neural_pixel_share": 0.950151975087274,
+   "flip_neural_pixels": 0.009851668030023575,
+   "flip_whole_frame": 0.00928482972085476,
+   "psnr_neural_pixels": 55.125282287597656,
+   "psnr_whole_frame": 55.41419219970703,
+   "neural_bytes_total": 166692848.0,
+   "bc_bytes_top_level_total": 327172098,
+   "bc_bytes_with_mips_total": 436254784,
+   "flip_whole_frame_pytorch": 0.009236790239810944,
+   "psnr_whole_frame_pytorch": 55.421958923339844,
+   "cuda_vs_pytorch": {
+    "max_abs": 0.0005984902381896973,
+    "mean_abs": 2.5589883080101572e-05,
+    "psnr": 89.2503433227539,
+    "fp16_path_vs_fp4_path_max_abs": 0.00012072920799255371
+   },
+   "decoder_ms_per_frame_median": {
+    "fp4": 20.274447441101074,
+    "fp16": 22.049856185913086,
+    "materials": 56,
+    "note": "all decoder launches of one 1080p frame, GPU shared and busy; each material decodes a full frame"
+   },
+   "camera": "entrance",
+   "materials": 56,
+   "materials_filter": null,
+   "neural_vs_bc_top_ratio": 1.9627242675702559,
+   "materials_with_pixels": 40,
+   "materials_without_pixels": [
+    "Cloth",
+    "CookieJar_Cookies",
+    "MASTER_Concrete",
+    "MASTER_Concrete_Grooved",
+    "MASTER_Concrete_Yellow",
+    "MASTER_Glass_Exterior",
+    "MASTER_Interior_01_Grid",
+    "MASTER_Interior_01_Plaster2",
+    "Paris_Cashregister_Buttons",
+    "Paris_Paintings_Glass",
+    "Plastic_02",
+    "Rubber_Bar_Mat_01",
+    "Trolley_Plastic",
+    "Trolley_Wheels",
+    "Trolley_Wood_Painted",
+    "Wood"
+   ],
+   "crop": {
+    "crop_origin_gl_row_col": [
+     540,
+     630
+    ],
+    "crop_size_hw": [
+     540,
+     960
+    ],
+    "neural_fraction_in_crop": 0.9364621639251709,
+    "mean_flip_neural_pixels_in_crop": 0.012269150465726852,
+    "mean_flip_all_pixels_in_crop": 0.01163938082754612,
+    "selection": "highest mean FLIP over neural pixels among windows with at least crop_min_neural neural pixels",
+    "crop_min_neural": 0.8
+   }
+  },
+  "all56-bar": {
+   "neural_pixel_share": 0.9713483542787292,
+   "flip_neural_pixels": 0.012430526316165924,
+   "flip_whole_frame": 0.012006793171167374,
+   "psnr_neural_pixels": 52.70199203491211,
+   "psnr_whole_frame": 52.86773681640625,
+   "neural_bytes_total": 166692848.0,
+   "bc_bytes_top_level_total": 327172098,
+   "bc_bytes_with_mips_total": 436254784,
+   "flip_whole_frame_pytorch": 0.011992678046226501,
+   "psnr_whole_frame_pytorch": 52.87851333618164,
+   "cuda_vs_pytorch": {
+    "max_abs": 0.0017859339714050293,
+    "mean_abs": 2.3099066311260685e-05,
+    "psnr": 90.57794189453125,
+    "fp16_path_vs_fp4_path_max_abs": 0.0003031492233276367
+   },
+   "decoder_ms_per_frame_median": {
+    "fp4": 18.083839416503906,
+    "fp16": 23.245535850524902,
+    "materials": 56,
+    "note": "all decoder launches of one 1080p frame, GPU shared and busy; each material decodes a full frame"
+   },
+   "camera": "bar",
+   "materials": 56,
+   "materials_filter": null,
+   "neural_vs_bc_top_ratio": 1.9627242675702559,
+   "materials_with_pixels": 43,
+   "materials_without_pixels": [
+    "CookieJar_Cookies",
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Concrete",
+    "MASTER_Concrete1",
+    "MASTER_Concrete_Grooved",
+    "MASTER_Concrete_Yellow",
+    "MASTER_Glass_Exterior",
+    "MASTER_Interior_01_Grid",
+    "MASTER_Interior_01_Plaster2",
+    "Paris_Cashregister_Buttons",
+    "Paris_Doormat",
+    "Paris_Paintings_Glass",
+    "Rubber_Bar_Mat_01"
+   ],
+   "crop": {
+    "crop_origin_gl_row_col": [
+     540,
+     180
+    ],
+    "crop_size_hw": [
+     540,
+     960
+    ],
+    "neural_fraction_in_crop": 0.9787615537643433,
+    "mean_flip_neural_pixels_in_crop": 0.018038609996438026,
+    "mean_flip_all_pixels_in_crop": 0.017704369500279427,
+    "selection": "highest mean FLIP over neural pixels among windows with at least crop_min_neural neural pixels",
+    "crop_min_neural": 0.8
+   }
+  },
+  "ten-entrance": {
+   "neural_pixel_share": 0.913164664050163,
+   "flip_neural_pixels": 0.009910227730870247,
+   "flip_whole_frame": 0.009006746113300323,
+   "psnr_neural_pixels": 55.09741973876953,
+   "psnr_whole_frame": 55.557865142822266,
+   "neural_bytes_total": 29766580.0,
+   "bc_bytes_top_level_total": 62917120,
+   "bc_bytes_with_mips_total": 83894000,
+   "flip_whole_frame_pytorch": 0.008963516913354397,
+   "psnr_whole_frame_pytorch": 55.565460205078125,
+   "cuda_vs_pytorch": {
+    "max_abs": 0.0002531707286834717,
+    "mean_abs": 2.4393926651100628e-05,
+    "psnr": 89.52506256103516,
+    "fp16_path_vs_fp4_path_max_abs": 0.00012072920799255371
+   },
+   "decoder_ms_per_frame_median": {
+    "fp4": 11.834320068359375,
+    "fp16": 4.054863929748535,
+    "materials": 10,
+    "note": "all decoder launches of one 1080p frame, GPU shared and busy; each material decodes a full frame"
+   },
+   "camera": "entrance",
+   "materials": 10,
+   "materials_filter": "configs/bistro-bilerp4.yaml",
+   "neural_vs_bc_top_ratio": 2.113683197733834,
+   "materials_with_pixels": 10,
+   "materials_without_pixels": [],
+   "crop": {
+    "crop_origin_gl_row_col": [
+     540,
+     630
+    ],
+    "crop_size_hw": [
+     540,
+     960
+    ],
+    "neural_fraction_in_crop": 0.9018750190734863,
+    "mean_flip_neural_pixels_in_crop": 0.012297567911446095,
+    "mean_flip_all_pixels_in_crop": 0.011254067532718182,
+    "selection": "highest mean FLIP over neural pixels among windows with at least crop_min_neural neural pixels",
+    "crop_min_neural": 0.8
+   }
+  }
+ },
+ "original_ten_entrance": [
+  {
+   "model": "bilinear (PyTorch)",
+   "flip_neural_pixels": 0.01064861100167036,
+   "vs_bilinear": 0.0,
+   "flip_whole_frame": 0.009680792689323425,
+   "flip_flat_plane_mean": 0.023218704108148813,
+   "flat_vs_bilinear": 0.0,
+   "psnr_neural_pixels": 53.685279846191406,
+   "neural_bytes_total": 29638580.0,
+   "neural_pixel_share": 0.913164664050163
+  },
+  {
+   "model": "concat4 + one-term NVFP4 W1 (CUDA v2, fp4)",
+   "flip_neural_pixels": 0.015349572524428368,
+   "vs_bilinear": 0.44146241439569955,
+   "flip_whole_frame": 0.013974334113299847,
+   "flip_flat_plane_mean": 0.027700065107395252,
+   "flat_vs_bilinear": 0.193006507958972,
+   "psnr_neural_pixels": 51.520469665527344,
+   "neural_bytes_total": 29766580.0,
+   "neural_pixel_share": 0.913164664050163
+  },
+  {
+   "model": "concat4 + two-term NVFP4 W1 (CUDA v2, fp4x2)",
+   "flip_neural_pixels": 0.013486904092133045,
+   "vs_bilinear": 0.266541156402226,
+   "flip_whole_frame": 0.012252584099769592,
+   "flip_flat_plane_mean": 0.026100280229002237,
+   "flat_vs_bilinear": 0.12410581173830937,
+   "psnr_neural_pixels": 51.987308502197266,
+   "neural_bytes_total": 29766580.0,
+   "neural_pixel_share": 0.913164664050163
+  },
+  {
+   "model": "bilerp4 + one-term NVFP4 W1 (CUDA v2, fp4)",
+   "flip_neural_pixels": 0.009910227730870247,
+   "vs_bilinear": -0.0693408061092935,
+   "flip_whole_frame": 0.009006746113300323,
+   "flip_flat_plane_mean": 0.02014405367275079,
+   "flat_vs_bilinear": -0.13242127644492208,
+   "psnr_neural_pixels": 55.09741973876953,
+   "neural_bytes_total": 29766580.0,
+   "neural_pixel_share": 0.913164664050163
+  }
+ ],
+ "original_ten_bilerp4_vs_bilinear_per_material": {
+  "materials": [
+   {
+    "material": "MASTER_Wood_Painted3",
+    "psnr_texel_bilinear": 51.87445831298828,
+    "psnr_texel_bilerp4": 52.38289260864258,
+    "flip_flat_bilinear": 0.01024559730043014,
+    "flip_flat_bilerp4": 0.009709850264092287
+   },
+   {
+    "material": "MASTER_Bistro_Main_Door",
+    "psnr_texel_bilinear": 44.332618713378906,
+    "psnr_texel_bilerp4": 44.37200164794922,
+    "flip_flat_bilinear": 0.019882769013444584,
+    "flip_flat_bilerp4": 0.018843984231352806
+   },
+   {
+    "material": "Paris_Table_03",
+    "psnr_texel_bilinear": 49.31523895263672,
+    "psnr_texel_bilerp4": 49.600242614746094,
+    "flip_flat_bilinear": 0.019626461590329807,
+    "flip_flat_bilerp4": 0.015371209010481834
+   },
+   {
+    "material": "MASTER_Interior_01_Wood",
+    "psnr_texel_bilinear": 49.31523895263672,
+    "psnr_texel_bilerp4": 49.600242614746094,
+    "flip_flat_bilinear": 0.019626461590329807,
+    "flip_flat_bilerp4": 0.015371209010481834
+   },
+   {
+    "material": "MASTER_Interior_01_Plaster",
+    "psnr_texel_bilinear": 32.60900115966797,
+    "psnr_texel_bilerp4": 34.539459228515625,
+    "flip_flat_bilinear": 0.0558185875415802,
+    "flip_flat_bilerp4": 0.04627415910363197
+   },
+   {
+    "material": "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "psnr_texel_bilinear": 46.47862243652344,
+    "psnr_texel_bilerp4": 47.093448638916016,
+    "flip_flat_bilinear": 0.022989898920059204,
+    "flip_flat_bilerp4": 0.020496704926093418
+   },
+   {
+    "material": "MASTER_Interior_01_Paris_Bartrim",
+    "psnr_texel_bilinear": 43.50993347167969,
+    "psnr_texel_bilerp4": 44.26597595214844,
+    "flip_flat_bilinear": 0.02105863206088543,
+    "flip_flat_bilerp4": 0.020381697143117588
+   },
+   {
+    "material": "MASTER_Interior_01_Plaster_Red",
+    "psnr_texel_bilinear": 34.08698654174805,
+    "psnr_texel_bilerp4": 36.46179962158203,
+    "flip_flat_bilinear": 0.045086571325858436,
+    "flip_flat_bilerp4": 0.037737573186556496
+   },
+   {
+    "material": "Plates_Ceramic",
+    "psnr_texel_bilinear": 63.207420349121094,
+    "psnr_texel_bilerp4": 62.10765838623047,
+    "flip_flat_bilinear": 0.004880116942028205,
+    "flip_flat_bilerp4": 0.005908361015220483
+   },
+   {
+    "material": "MASTER_Interior_01_Brushed_Metal",
+    "psnr_texel_bilinear": 53.93303298950195,
+    "psnr_texel_bilerp4": 54.655189514160156,
+    "flip_flat_bilinear": 0.012971944796542326,
+    "flip_flat_bilerp4": 0.011345788836479187
+   }
+  ],
+  "bilerp4_better": {
+   "psnr_texel": 9,
+   "flip_flat_plane": 9,
+   "of": 10
+  },
+  "cfg_difference": "only filter (bilinear -> bilerp4) and w1_fmt (float -> nvfp4); same steps, grid, loss, seed settings"
+ },
+ "coverage": {
+  "entrance": {
+   "frame_pixels": 2073600,
+   "geometry_pixels": 2037834,
+   "geometry_share_of_frame": 0.9827517361111111,
+   "all56": {
+    "share_of_frame": 0.9337635030864198,
+    "share_of_geometry": 0.950151975087274
+   },
+   "original_ten": {
+    "share_of_frame": 0.8974141589506173,
+    "share_of_geometry": 0.913164664050163
+   },
+   "excluded": {
+    "share_of_frame": 0.04898823302469136,
+    "share_of_geometry": 0.04984802491272596
+   },
+   "fitted_materials_with_zero_pixels": [
+    "Cloth",
+    "CookieJar_Cookies",
+    "MASTER_Concrete",
+    "MASTER_Concrete_Grooved",
+    "MASTER_Concrete_Yellow",
+    "MASTER_Glass_Exterior",
+    "MASTER_Interior_01_Grid",
+    "MASTER_Interior_01_Plaster2",
+    "Paris_Cashregister_Buttons",
+    "Paris_Paintings_Glass",
+    "Plastic_02",
+    "Rubber_Bar_Mat_01",
+    "Trolley_Plastic",
+    "Trolley_Wheels",
+    "Trolley_Wood_Painted",
+    "Wood"
+   ]
+  },
+  "bar": {
+   "frame_pixels": 2073600,
+   "geometry_pixels": 2053355,
+   "geometry_share_of_frame": 0.9902367862654321,
+   "all56": {
+    "share_of_frame": 0.9618648726851852,
+    "share_of_geometry": 0.9713483542787292
+   },
+   "original_ten": {
+    "share_of_frame": 0.8558791473765432,
+    "share_of_geometry": 0.8643176654791792
+   },
+   "excluded": {
+    "share_of_frame": 0.028371913580246915,
+    "share_of_geometry": 0.0286516457212708
+   },
+   "fitted_materials_with_zero_pixels": [
+    "CookieJar_Cookies",
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Concrete",
+    "MASTER_Concrete1",
+    "MASTER_Concrete_Grooved",
+    "MASTER_Concrete_Yellow",
+    "MASTER_Glass_Exterior",
+    "MASTER_Interior_01_Grid",
+    "MASTER_Interior_01_Plaster2",
+    "Paris_Cashregister_Buttons",
+    "Paris_Doormat",
+    "Paris_Paintings_Glass",
+    "Rubber_Bar_Mat_01"
+   ]
+  },
+  "materials": {
+   "slots": 71,
+   "distinct_stems": 70,
+   "all56": 56,
+   "original_ten": 10,
+   "excluded": 14,
+   "distinct_texture_sets_of_56": 49,
+   "byte_identical_groups": [
+    [
+     "Paris_Cashregister_Glass",
+     "Paris_Paintings_Glass"
+    ],
+    [
+     "Trolley_Plastic",
+     "Plastic_02",
+     "Plastic_01"
+    ],
+    [
+     "Trolley_Wood_Painted",
+     "MASTER_Wood_Painted3"
+    ],
+    [
+     "MASTER_Interior_01_Plaster",
+     "MASTER_Interior_01_Plaster2"
+    ],
+    [
+     "MASTER_Interior_01_Wood",
+     "Paris_Table_03"
+    ],
+    [
+     "MASTER_Interior_01_Wooden_stuco",
+     "Wood"
+    ]
+   ]
+  },
+  "texture_bytes": {
+   "tex_bytes_top": {
+    "all": 383800585,
+    "all56": 327172098,
+    "original_ten": 62917120,
+    "excluded": 56628487
+   },
+   "tex_bytes_with_mips": {
+    "all": 511766216,
+    "all56": 436254784,
+    "original_ten": 83894000,
+    "excluded": 75511432
+   }
+  },
+  "excluded": [
+   {
+    "index": 7,
+    "material": "TransparentGlass",
+    "failed_rules": [
+     "no detail (albedo 16^2, normal 1^2)"
+    ],
+    "tex_bytes_top": 513,
+    "share_of_frame_entrance": 0.015445119598765432,
+    "share_of_frame_bar": 0.011977237654320988
+   },
+   {
+    "index": 8,
+    "material": "Paris_LiquorBottle_01_Glass_Wine",
+    "failed_rules": [
+     "no detail (albedo 16^2, normal 1^2)"
+    ],
+    "tex_bytes_top": 513,
+    "share_of_frame_entrance": 0.002839506172839506,
+    "share_of_frame_bar": 0.0017587770061728396
+   },
+   {
+    "index": 12,
+    "material": "Paris_Table_cloth_01",
+    "failed_rules": [
+     "missing specular map",
+     "real alpha (opacity)"
+    ],
+    "tex_bytes_top": 4194560,
+    "share_of_frame_entrance": 0.00976707175925926,
+    "share_of_frame_bar": 0.0034524498456790123
+   },
+   {
+    "index": 35,
+    "material": "MASTER_Interior_01_White_Plastic",
+    "failed_rules": [
+     "no detail (albedo 16^2, normal 1^2)"
+    ],
+    "tex_bytes_top": 513,
+    "share_of_frame_entrance": 0.00022858796296296296,
+    "share_of_frame_bar": 0.0002845293209876543
+   },
+   {
+    "index": 38,
+    "material": "MASTER_Interior_01_Paris_Lantern",
+    "failed_rules": [
+     "emissive map",
+     "real alpha (opacity)"
+    ],
+    "tex_bytes_top": 10486016,
+    "share_of_frame_entrance": 0.0021098572530864196,
+    "share_of_frame_bar": 0.0025419560185185185
+   },
+   {
+    "index": 39,
+    "material": "Paris_Ceiling_Lamp",
+    "failed_rules": [
+     "emissive map"
+    ],
+    "tex_bytes_top": 8388864,
+    "share_of_frame_entrance": 0.0060672260802469135,
+    "share_of_frame_bar": 0.0036728395061728395
+   },
+   {
+    "index": 40,
+    "material": "Paris_CeilingFan",
+    "failed_rules": [
+     "emissive map"
+    ],
+    "tex_bytes_top": 8388864,
+    "share_of_frame_entrance": 0.0023037229938271606,
+    "share_of_frame_bar": 0.0
+   },
+   {
+    "index": 46,
+    "material": "Plants_plants",
+    "failed_rules": [
+     "real alpha (opacity)"
+    ],
+    "tex_bytes_top": 8388864,
+    "share_of_frame_entrance": 0.0016107253086419754,
+    "share_of_frame_bar": 0.000554591049382716
+   },
+   {
+    "index": 47,
+    "material": "Paris_LiquorBottle_02_Glass",
+    "failed_rules": [
+     "no detail (albedo 16^2, normal 1^2)"
+    ],
+    "tex_bytes_top": 513,
+    "share_of_frame_entrance": 0.0021233603395061727,
+    "share_of_frame_bar": 0.0008376736111111111
+   },
+   {
+    "index": 48,
+    "material": "Paris_LiquorBottle_01_Glass",
+    "failed_rules": [
+     "no detail (albedo 16^2, normal 1^2)"
+    ],
+    "tex_bytes_top": 513,
+    "share_of_frame_entrance": 0.0015451388888888889,
+    "share_of_frame_bar": 0.0006042631172839506
+   },
+   {
+    "index": 49,
+    "material": "Paris_LiquorBottle_03_Glass",
+    "failed_rules": [
+     "no detail (albedo 16^2, normal 1^2)"
+    ],
+    "tex_bytes_top": 513,
+    "share_of_frame_entrance": 0.0014221643518518518,
+    "share_of_frame_bar": 0.001025270061728395
+   },
+   {
+    "index": 53,
+    "material": "Plates_Details",
+    "failed_rules": [
+     "real alpha (opacity)"
+    ],
+    "tex_bytes_top": 8388864,
+    "share_of_frame_entrance": 0.0009534143518518519,
+    "share_of_frame_bar": 0.00021412037037037038
+   },
+   {
+    "index": 59,
+    "material": "Paris_Wall_Light_Interior",
+    "failed_rules": [
+     "emissive map"
+    ],
+    "tex_bytes_top": 8388864,
+    "share_of_frame_entrance": 0.002572337962962963,
+    "share_of_frame_bar": 0.0014482060185185186
+   },
+   {
+    "index": 60,
+    "material": "Paris_Wall_Bulb_Light",
+    "failed_rules": [
+     "no detail (albedo 16^2, normal 1^2)"
+    ],
+    "tex_bytes_top": 513,
+    "share_of_frame_entrance": 0.0,
+    "share_of_frame_bar": 0.0
+   }
+  ],
+  "tool_mask_check": {
+   "entrance": {
+    "tool_neural_pixel_share_of_geometry": 0.950151975087274,
+    "coverage_py_share_of_geometry": 0.950151975087274
+   },
+   "bar": {
+    "tool_neural_pixel_share_of_geometry": 0.9713483542787292,
+    "coverage_py_share_of_geometry": 0.9713483542787292
+   }
+  }
+ },
+ "flat_plane": {
+  "per_material": [
+   {
+    "material": "MASTER_Wood_Painted3",
+    "original_ten": true,
+    "psnr_texel": 52.38289063655104,
+    "psnr_shaded": 53.56146040944264,
+    "flip": 0.009709850264092287,
+    "bpp_total": 5.677524566650391,
+    "train_s": 272.77724838256836,
+    "pixel_share_entrance": 0.2976851892744944,
+    "pixel_share_bar": 0.006433373673816753
+   },
+   {
+    "material": "MASTER_Bistro_Main_Door",
+    "original_ten": true,
+    "psnr_texel": 44.371998382858344,
+    "psnr_shaded": 45.33793283248625,
+    "flip": 0.018843984231352806,
+    "bpp_total": 5.677524566650391,
+    "train_s": 251.58645963668823,
+    "pixel_share_entrance": 0.15752853274604312,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "Paris_Table_03",
+    "original_ten": true,
+    "psnr_texel": 49.6002432592475,
+    "psnr_shaded": 50.181241618589304,
+    "flip": 0.015371209010481834,
+    "bpp_total": 5.677524566650391,
+    "train_s": 222.3478183746338,
+    "pixel_share_entrance": 0.1366514642507682,
+    "pixel_share_bar": 0.12638194564505406
+   },
+   {
+    "material": "MASTER_Interior_01_Wood",
+    "original_ten": true,
+    "psnr_texel": 49.6002432592475,
+    "psnr_shaded": 50.181241618589304,
+    "flip": 0.015371209010481834,
+    "bpp_total": 5.677524566650391,
+    "train_s": 282.5885326862335,
+    "pixel_share_entrance": 0.0988368041754137,
+    "pixel_share_bar": 0.09414105208305432
+   },
+   {
+    "material": "MASTER_Interior_01_Plaster",
+    "original_ten": true,
+    "psnr_texel": 34.53946101147807,
+    "psnr_shaded": 33.91832534467276,
+    "flip": 0.04627415910363197,
+    "bpp_total": 5.677524566650391,
+    "train_s": 279.2496588230133,
+    "pixel_share_entrance": 0.06696178393333314,
+    "pixel_share_bar": 0.09995056870341465
+   },
+   {
+    "material": "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "original_ten": true,
+    "psnr_texel": 47.093446014898426,
+    "psnr_shaded": 47.222352911143275,
+    "flip": 0.020496704926093418,
+    "bpp_total": 5.677524566650391,
+    "train_s": 272.9653823375702,
+    "pixel_share_entrance": 0.061416189934999615,
+    "pixel_share_bar": 0.2646702591612264
+   },
+   {
+    "material": "MASTER_Interior_01_Paris_Bartrim",
+    "original_ten": true,
+    "psnr_texel": 44.26597440523777,
+    "psnr_shaded": 44.55776125016573,
+    "flip": 0.020381697143117588,
+    "bpp_total": 5.677524566650391,
+    "train_s": 407.8193607330322,
+    "pixel_share_entrance": 0.04242004010140178,
+    "pixel_share_bar": 0.05035953354388306
+   },
+   {
+    "material": "MASTER_Interior_01_Plaster_Red",
+    "original_ten": true,
+    "psnr_texel": 36.461800120183256,
+    "psnr_shaded": 36.66580594940485,
+    "flip": 0.037737573186556496,
+    "bpp_total": 5.677524566650391,
+    "train_s": 242.22146725654602,
+    "pixel_share_entrance": 0.032160126879814545,
+    "pixel_share_bar": 0.21192974424782857
+   },
+   {
+    "material": "Plates_Ceramic",
+    "original_ten": true,
+    "psnr_texel": 62.10765786535844,
+    "psnr_shaded": 63.85461357895435,
+    "flip": 0.005908361015220483,
+    "bpp_total": 5.677524566650391,
+    "train_s": 1217.530545949936,
+    "pixel_share_entrance": 0.010541584839589486,
+    "pixel_share_bar": 0.002441857350531204
+   },
+   {
+    "material": "MASTER_Interior_01_Brushed_Metal",
+    "original_ten": true,
+    "psnr_texel": 54.6551868506123,
+    "psnr_shaded": 55.251010471125504,
+    "flip": 0.011345788836479187,
+    "bpp_total": 5.677524566650391,
+    "train_s": 295.0383131504059,
+    "pixel_share_entrance": 0.00896294791430509,
+    "pixel_share_bar": 0.008009331070370199
+   },
+   {
+    "material": "Paris_Cashregister",
+    "original_ten": false,
+    "psnr_texel": 39.11923651869528,
+    "psnr_shaded": 38.92172123610149,
+    "flip": 0.034096485624710716,
+    "bpp_total": 5.677524566650391,
+    "train_s": 219.08917593955994,
+    "pixel_share_entrance": 0.003369263639727279,
+    "pixel_share_bar": 0.0019728687927805955
+   },
+   {
+    "material": "Paris_Cashregister_Buttons",
+    "original_ten": false,
+    "psnr_texel": 47.1616498555079,
+    "psnr_shaded": 48.32974580102086,
+    "flip": 0.01979388917485873,
+    "bpp_total": 5.677524566650391,
+    "train_s": 368.86463379859924,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "Paris_Cashregister_Glass",
+    "original_ten": false,
+    "psnr_texel": 54.02780212061985,
+    "psnr_shaded": 56.3355407139102,
+    "flip": 0.007758921477943659,
+    "bpp_total": 5.677524566650391,
+    "train_s": 241.76665544509888,
+    "pixel_share_entrance": 0.00031258679558786437,
+    "pixel_share_bar": 8.960944405619096e-05
+   },
+   {
+    "material": "Paris_Coasters_01",
+    "original_ten": false,
+    "psnr_texel": 50.04841691214459,
+    "psnr_shaded": 52.04234436978794,
+    "flip": 0.014452924020588398,
+    "bpp_total": 5.677524566650391,
+    "train_s": 352.8961937427521,
+    "pixel_share_entrance": 0.00042545172963057837,
+    "pixel_share_bar": 0.0029498065361323296
+   },
+   {
+    "material": "ToffeeJar_Metal",
+    "original_ten": false,
+    "psnr_texel": 50.1542026514295,
+    "psnr_shaded": 50.83307823331643,
+    "flip": 0.008408750562618176,
+    "bpp_total": 5.677524566650391,
+    "train_s": 255.22404265403748,
+    "pixel_share_entrance": 0.0001658623813323362,
+    "pixel_share_bar": 0.00026054919875033786
+   },
+   {
+    "material": "ToffeeJar_Label",
+    "original_ten": false,
+    "psnr_texel": 46.80929774147476,
+    "psnr_shaded": 47.85700911836935,
+    "flip": 0.017624252165357273,
+    "bpp_total": 5.677524566650391,
+    "train_s": 224.79697942733765,
+    "pixel_share_entrance": 0.004474849276241343,
+    "pixel_share_bar": 0.003228375025263532
+   },
+   {
+    "material": "CookieJar_Cookies",
+    "original_ten": false,
+    "psnr_texel": 45.810170391593815,
+    "psnr_shaded": 46.061376463966305,
+    "flip": 0.02151291569073995,
+    "bpp_total": 5.677524566650391,
+    "train_s": 261.6910672187805,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "Paris_LiquorBottle_01_Caps",
+    "original_ten": false,
+    "psnr_texel": 51.31261497671736,
+    "psnr_shaded": 53.636786754999754,
+    "flip": 0.01268640998750925,
+    "bpp_total": 5.677524566650391,
+    "train_s": 260.6970808506012,
+    "pixel_share_entrance": 0.0008342190777070164,
+    "pixel_share_bar": 0.000976937743351734
+   },
+   {
+    "material": "Metal_Chrome1",
+    "original_ten": false,
+    "psnr_texel": 61.74042554584014,
+    "psnr_shaded": 55.6358560592766,
+    "flip": 0.009500471137774488,
+    "bpp_total": 5.677524566650391,
+    "train_s": 273.79215598106384,
+    "pixel_share_entrance": 0.0002350534930715652,
+    "pixel_share_bar": 0.006474282333059797
+   },
+   {
+    "material": "Cloth",
+    "original_ten": false,
+    "psnr_texel": 40.072512458603,
+    "psnr_shaded": 39.807535879137845,
+    "flip": 0.033995763709147774,
+    "bpp_total": 5.677524566650391,
+    "train_s": 258.1528615951538,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.00016314762912404332
+   },
+   {
+    "material": "curtainA",
+    "original_ten": false,
+    "psnr_texel": 43.46594873287274,
+    "psnr_shaded": 44.76354687852615,
+    "flip": 0.019809271519382794,
+    "bpp_total": 5.677524566650391,
+    "train_s": 234.79694056510925,
+    "pixel_share_entrance": 0.00012267927613338476,
+    "pixel_share_bar": 0.0005960976061129225
+   },
+   {
+    "material": "curtainB1",
+    "original_ten": false,
+    "psnr_texel": 42.240921814192795,
+    "psnr_shaded": 43.67500758655566,
+    "flip": 0.02112594743569692,
+    "bpp_total": 5.677524566650391,
+    "train_s": 257.88890266418457,
+    "pixel_share_entrance": 0.004288376776518598,
+    "pixel_share_bar": 0.014739779531547152
+   },
+   {
+    "material": "Cutlery_chrome",
+    "original_ten": false,
+    "psnr_texel": 57.09273125546987,
+    "psnr_shaded": 53.034719600964685,
+    "flip": 0.012643853047241768,
+    "bpp_total": 5.677524566650391,
+    "train_s": 264.43686413764954,
+    "pixel_share_entrance": 0.0013087425177909487,
+    "pixel_share_bar": 0.0003813271450869431
+   },
+   {
+    "material": "Cutlery_details",
+    "original_ten": false,
+    "psnr_texel": 56.191814614209015,
+    "psnr_shaded": 57.87004632451735,
+    "flip": 0.004757171186308066,
+    "bpp_total": 5.677524566650391,
+    "train_s": 272.5292718410492,
+    "pixel_share_entrance": 0.0016380136949329534,
+    "pixel_share_bar": 0.0001641216448203063
+   },
+   {
+    "material": "Paris_Doormat",
+    "original_ten": false,
+    "psnr_texel": 38.83898791644474,
+    "psnr_shaded": 40.33266762709077,
+    "flip": 0.02655484899878502,
+    "bpp_total": 5.677524566650391,
+    "train_s": 258.6047122478485,
+    "pixel_share_entrance": 2.3554421017609873e-05,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "NapkinHolder_01",
+    "original_ten": false,
+    "psnr_texel": 53.35433371222202,
+    "psnr_shaded": 55.79605865894553,
+    "flip": 0.010419565873841444,
+    "bpp_total": 5.677524566650391,
+    "train_s": 271.8241980075836,
+    "pixel_share_entrance": 0.0029933743376545884,
+    "pixel_share_bar": 0.0004173657258486721
+   },
+   {
+    "material": "Trolley_Plastic",
+    "original_ten": false,
+    "psnr_texel": 55.184686035948786,
+    "psnr_shaded": 55.39268021855528,
+    "flip": 0.010769817978143692,
+    "bpp_total": 5.677524566650391,
+    "train_s": 222.88449048995972,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 5.844094177577671e-06
+   },
+   {
+    "material": "Trolley_Wheels",
+    "original_ten": false,
+    "psnr_texel": 45.928739977878756,
+    "psnr_shaded": 46.41657484340499,
+    "flip": 0.01845496396223704,
+    "bpp_total": 5.677524566650391,
+    "train_s": 268.8500099182129,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.00011152479722210723
+   },
+   {
+    "material": "Trolley_Wood_Painted",
+    "original_ten": false,
+    "psnr_texel": 52.38289063655104,
+    "psnr_shaded": 53.56146040944264,
+    "flip": 0.009709850264092287,
+    "bpp_total": 5.677524566650391,
+    "train_s": 215.75473737716675,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0017274168373223335
+   },
+   {
+    "material": "Paris_BarStool",
+    "original_ten": false,
+    "psnr_texel": 48.300864968930604,
+    "psnr_shaded": 50.96250905744707,
+    "flip": 0.01133874865869681,
+    "bpp_total": 5.677524566650391,
+    "train_s": 275.13738203048706,
+    "pixel_share_entrance": 0.00708546427235977,
+    "pixel_share_bar": 0.014377932700385466
+   },
+   {
+    "material": "Paris_Beertap",
+    "original_ten": false,
+    "psnr_texel": 38.57119494615887,
+    "psnr_shaded": 38.5834032264164,
+    "flip": 0.040783063819011055,
+    "bpp_total": 5.677524566650391,
+    "train_s": 245.6601710319519,
+    "pixel_share_entrance": 0.0020472717601139247,
+    "pixel_share_bar": 0.0022645864938113476
+   },
+   {
+    "material": "MASTER_Interior_01_Wooden_stuco",
+    "original_ten": false,
+    "psnr_texel": 45.648303489218414,
+    "psnr_shaded": 45.458387432489154,
+    "flip": 0.023646945133805275,
+    "bpp_total": 5.677524566650391,
+    "train_s": 269.2565505504608,
+    "pixel_share_entrance": 0.0018289026485965,
+    "pixel_share_bar": 0.02692276786040407
+   },
+   {
+    "material": "MASTER_Interior_01_Grid",
+    "original_ten": false,
+    "psnr_texel": 51.89650200644027,
+    "psnr_shaded": 51.280730061632546,
+    "flip": 0.012459777916471163,
+    "bpp_total": 5.677524566650391,
+    "train_s": 256.92756247520447,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "MASTER_Interior_01_Plaster2",
+    "original_ten": false,
+    "psnr_texel": 34.53946101147807,
+    "psnr_shaded": 33.91832534467276,
+    "flip": 0.04627415910363197,
+    "bpp_total": 5.677524566650391,
+    "train_s": 268.15704345703125,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "MASTER_Interior_01_Frozen_Glass",
+    "original_ten": false,
+    "psnr_texel": 48.77180345344491,
+    "psnr_shaded": 49.224132711726945,
+    "flip": 0.014202828519046307,
+    "bpp_total": 5.677524566650391,
+    "train_s": 274.97317385673523,
+    "pixel_share_entrance": 0.00015408517082353125,
+    "pixel_share_bar": 0.0001266220405141829
+   },
+   {
+    "material": "MASTER_Interior_01_Grid1",
+    "original_ten": false,
+    "psnr_texel": 50.68130237010399,
+    "psnr_shaded": 55.92584948737224,
+    "flip": 0.009879104172190031,
+    "bpp_total": 5.677524566650391,
+    "train_s": 254.6232831478119,
+    "pixel_share_entrance": 0.0005515660254956979,
+    "pixel_share_bar": 0.0006788889402952728
+   },
+   {
+    "material": "MASTER_Interior_01_Material",
+    "original_ten": false,
+    "psnr_texel": 50.45328290931412,
+    "psnr_shaded": 51.75736159768521,
+    "flip": 0.013120527068773905,
+    "bpp_total": 5.677524566650391,
+    "train_s": 270.06066703796387,
+    "pixel_share_entrance": 0.0008450148540067543,
+    "pixel_share_bar": 0.0015068022821187763
+   },
+   {
+    "material": "Metal_Worn_01",
+    "original_ten": false,
+    "psnr_texel": 51.296184945604175,
+    "psnr_shaded": 48.1622185381978,
+    "flip": 0.01467357079188029,
+    "bpp_total": 5.677524566650391,
+    "train_s": 284.5249333381653,
+    "pixel_share_entrance": 9.470840117497303e-05,
+    "pixel_share_bar": 2.1428345317784796e-05
+   },
+   {
+    "material": "Wood",
+    "original_ten": false,
+    "psnr_texel": 45.648303489218414,
+    "psnr_shaded": 45.458387432489154,
+    "flip": 0.023646945133805275,
+    "bpp_total": 5.677524566650391,
+    "train_s": 275.6706917285919,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 7.792125570103563e-06
+   },
+   {
+    "material": "Plastic_02",
+    "original_ten": false,
+    "psnr_texel": 55.184686035948786,
+    "psnr_shaded": 55.39268021855528,
+    "flip": 0.010769817978143692,
+    "bpp_total": 5.677524566650391,
+    "train_s": 265.8664970397949,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 5.357086329446199e-06
+   },
+   {
+    "material": "Plants_Metal_Base_01",
+    "original_ten": false,
+    "psnr_texel": 54.7405469298133,
+    "psnr_shaded": 45.59869231290447,
+    "flip": 0.01393891777843237,
+    "bpp_total": 5.677524566650391,
+    "train_s": 232.7354383468628,
+    "pixel_share_entrance": 0.0012626151099647959,
+    "pixel_share_bar": 0.0005517798919329586
+   },
+   {
+    "material": "Paris_Painting_Metal",
+    "original_ten": false,
+    "psnr_texel": 40.30512129870574,
+    "psnr_shaded": 39.846802684916504,
+    "flip": 0.031189697484175365,
+    "bpp_total": 5.677524566650391,
+    "train_s": 318.9091341495514,
+    "pixel_share_entrance": 0.0009515004656905322,
+    "pixel_share_bar": 0.008742764889656196
+   },
+   {
+    "material": "Paris_Paintings",
+    "original_ten": false,
+    "psnr_texel": 43.348287990998,
+    "psnr_shaded": 43.90604634580985,
+    "flip": 0.02678782430787881,
+    "bpp_total": 5.677524566650391,
+    "train_s": 235.24526977539062,
+    "pixel_share_entrance": 0.0009328532157182577,
+    "pixel_share_bar": 0.01502419211485593
+   },
+   {
+    "material": "Paris_Paintings_Glass",
+    "original_ten": false,
+    "psnr_texel": 54.02780212061985,
+    "psnr_shaded": 56.3355407139102,
+    "flip": 0.007758921477943659,
+    "bpp_total": 5.677524566650391,
+    "train_s": 282.1148202419281,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "Paris_Radiator",
+    "original_ten": false,
+    "psnr_texel": 41.166925337151255,
+    "psnr_shaded": 40.402230844978156,
+    "flip": 0.03338309625784556,
+    "bpp_total": 5.677524566650391,
+    "train_s": 277.72641015052795,
+    "pixel_share_entrance": 4.220167098988436e-05,
+    "pixel_share_bar": 0.001613457000859569
+   },
+   {
+    "material": "Rubber_Bar_Mat_01",
+    "original_ten": false,
+    "psnr_texel": 50.46618833248832,
+    "psnr_shaded": 52.94584169915282,
+    "flip": 0.011010310302178064,
+    "bpp_total": 5.677524566650391,
+    "train_s": 251.65414905548096,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "Plastic_01",
+    "original_ten": false,
+    "psnr_texel": 55.184686035948786,
+    "psnr_shaded": 55.39268021855528,
+    "flip": 0.010769817978143692,
+    "bpp_total": 5.677524566650391,
+    "train_s": 259.96618270874023,
+    "pixel_share_entrance": 8.587549329336933e-05,
+    "pixel_share_bar": 6.672007519401175e-05
+   },
+   {
+    "material": "ToffeeJar_Toffee",
+    "original_ten": false,
+    "psnr_texel": 50.11345601611359,
+    "psnr_shaded": 53.53634205656092,
+    "flip": 0.00992547037700812,
+    "bpp_total": 5.677524566650391,
+    "train_s": 239.20100259780884,
+    "pixel_share_entrance": 4.907171045335391e-07,
+    "pixel_share_bar": 4.8700784813147265e-06
+   },
+   {
+    "material": "Wall_Lamp",
+    "original_ten": false,
+    "psnr_texel": 49.628774140800786,
+    "psnr_shaded": 51.284938453583926,
+    "flip": 0.014825161546468735,
+    "bpp_total": 5.677524566650391,
+    "train_s": 261.45029044151306,
+    "pixel_share_entrance": 6.428394069389361e-05,
+    "pixel_share_bar": 0.00011249881291837018
+   },
+   {
+    "material": "Metal_Bronze_01",
+    "original_ten": false,
+    "psnr_texel": 51.5338660347676,
+    "psnr_shaded": 46.26580770282241,
+    "flip": 0.05497030611149967,
+    "bpp_total": 5.677524566650391,
+    "train_s": 290.97246766090393,
+    "pixel_share_entrance": 4.3673822303484975e-05,
+    "pixel_share_bar": 8.522637342300771e-05
+   },
+   {
+    "material": "WickerBasket",
+    "original_ten": false,
+    "psnr_texel": 41.05045088344635,
+    "psnr_shaded": 41.2832947664288,
+    "flip": 0.03316092739502589,
+    "bpp_total": 5.677524566650391,
+    "train_s": 281.23978304862976,
+    "pixel_share_entrance": 0.0007934895580307326,
+    "pixel_share_bar": 0.0006579476028256195
+   },
+   {
+    "material": "MASTER_Glass_Exterior",
+    "original_ten": false,
+    "psnr_texel": 54.007741955429324,
+    "psnr_shaded": 52.16907526508894,
+    "flip": 0.009058637078851461,
+    "bpp_total": 5.677524566650391,
+    "train_s": 266.2938868999481,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "MASTER_Concrete_Yellow",
+    "original_ten": false,
+    "psnr_texel": 45.1139591376785,
+    "psnr_shaded": 44.90201010627271,
+    "flip": 0.023206331456700962,
+    "bpp_total": 5.677524566650391,
+    "train_s": 251.36207604408264,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "MASTER_Concrete_Grooved",
+    "original_ten": false,
+    "psnr_texel": 36.712347784636286,
+    "psnr_shaded": 35.96416165815409,
+    "flip": 0.037474912901719414,
+    "bpp_total": 5.677524566650391,
+    "train_s": 254.49712657928467,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "MASTER_Concrete",
+    "original_ten": false,
+    "psnr_texel": 38.35569608004447,
+    "psnr_shaded": 37.89950646555899,
+    "flip": 0.034354403614997864,
+    "bpp_total": 5.677524566650391,
+    "train_s": 231.9568371772766,
+    "pixel_share_entrance": 0.0,
+    "pixel_share_bar": 0.0
+   },
+   {
+    "material": "MASTER_Concrete1",
+    "original_ten": false,
+    "psnr_texel": 48.34060804952425,
+    "psnr_shaded": 47.810985942645004,
+    "flip": 0.018378757561246555,
+    "bpp_total": 5.677524566650391,
+    "train_s": 281.7727952003479,
+    "pixel_share_entrance": 1.1286493404271397e-05,
+    "pixel_share_bar": 0.0
+   }
+  ],
+  "stats": {
+   "psnr_texel": {
+    "min": 34.53946101147807,
+    "median": 49.186023356346205,
+    "mean": 47.876868454073495,
+    "max": 62.10765786535844
+   },
+   "psnr_shaded": {
+    "min": 33.91832534467276,
+    "median": 48.245982169609334,
+    "mean": 48.08399009122306,
+    "max": 63.85461357895435
+   },
+   "flip": {
+    "min": 0.004757171186308066,
+    "median": 0.015371209010481834,
+    "mean": 0.01975902843696531,
+    "max": 0.05497030611149967
+   },
+   "bpp_total": {
+    "min": 5.677524566650391,
+    "median": 5.677524566650391,
+    "mean": 5.677524566650391,
+    "max": 5.677524566650391
+   },
+   "train_s": {
+    "min": 215.75473737716675,
+    "median": 265.15168058872223,
+    "mean": 283.68966762508666,
+    "max": 1217.530545949936,
+    "sum_gpu_hours": 4.412950385279125
+   },
+   "flip_mean_original_ten": 0.02014405367275079,
+   "flip_mean_other_46": 0.019675327298751075
+  }
+ },
+ "caveats": [
+  "single training seed per material; one view per camera",
+  "decoder timings were taken on a busy shared GPU: not a performance number",
+  "the reference is decoded BC data (there is no uncompressed Bistro), so the claim is error at fewer bytes, not a win over BC at equal bytes",
+  "only the last scene slot of a stem is overridden (bistro_compare behaviour); slot 28 (MASTER_Wood_Painted3, duplicate of 64) has 0 pixels in both views, so no effect here",
+  "16 (entrance) and 13 (bar) of the 56 fits have zero pixels; scene FLIP says nothing about them, only the flat-plane table does"
+ ]
+}

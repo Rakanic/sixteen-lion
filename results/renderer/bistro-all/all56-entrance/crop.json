@@ -1,0 +1,1 @@
+{"crop_origin_gl_row_col": [540, 630], "crop_size_hw": [540, 960], "neural_fraction_in_crop": 0.9364621639251709, "mean_flip_neural_pixels_in_crop": 0.012269150465726852, "mean_flip_all_pixels_in_crop": 0.01163938082754612, "selection": "highest mean FLIP over neural pixels among windows with at least crop_min_neural neural pixels", "crop_min_neural": 0.8}

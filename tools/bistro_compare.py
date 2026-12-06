@@ -8,6 +8,10 @@ target tensors, the neural render uses the decoded fits, so the difference is co
 Materials without a fit use their original textures in both renders.
 
     pixi run python tools/bistro_compare.py --fit out/bistro-pilot --frames 32 --out results/renderer/neural-compare
+
+--materials restricts the comparison to some of the fits: a comma-separated list of stems, or a sweep config whose
+first N materials are used (`configs/bistro-bilerp4-all.yaml:10`, e.g. the original ten of a larger fit directory):
+    pixi run python tools/bistro_compare.py --fit out/bistro-bilerp4 --materials configs/bistro-bilerp4.yaml --out ...
 """
 
 import argparse
@@ -51,6 +55,17 @@ def bc_bytes(stem):
     return top, full
 
 
+def material_filter(spec):
+    """--materials: 'a,b,c' (stems) or 'config.yaml[:N]' (the first N stems of its sweep material list) -> list of stems."""
+    path, _, n = spec.partition(":")
+    if path.endswith((".yaml", ".yml")):
+        import yaml
+
+        stems = [m.split("/", 1)[-1] for m in yaml.safe_load(open(path))["sweep"]["material"]]
+        return stems[: int(n)] if n else stems
+    return [t.strip() for t in spec.split(",") if t.strip()]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scene", default="BistroInterior")
@@ -61,6 +76,7 @@ def main():
     ap.add_argument("--out", default="results/renderer/neural-compare")
     ap.add_argument("--ambient", type=float, default=0.3, help="constant sky term; same for every render here")
     ap.add_argument("--crop", type=lambda t: tuple(map(int, t.split("x"))), default=(960, 540), help="crop window WxH in pixels")
+    ap.add_argument("--materials", default=None, help="only these fits: 'stem1,stem2' or a sweep config 'cfg.yaml[:N]' (default: every fit under --fit)")
     ap.add_argument("--crop-min-neural", type=float, default=0.8, help="minimum fraction of neural pixels in the crop window")
     a = ap.parse_args()
     W, H = map(int, a.size.split("x"))
@@ -74,6 +90,12 @@ def main():
     base = r.store
     fits = load_all_fits(scene, a.fit, dev)
     assert fits, f"no checkpoints under {a.fit}"
+    if a.materials:
+        want = material_filter(a.materials)
+        missing = sorted(set(want) - {f["stem"] for f in fits})
+        assert not missing, f"no fit under {a.fit} for {missing}"
+        fits = [f for f in fits if f["stem"] in want]
+        torch.cuda.empty_cache()
     ref_over, neu_over, per = {}, {}, []
     for f in fits:
         stem, i, model, meta, target, dec = f["stem"], f["index"], f["model"], f["meta"], f["target"], f["decoded"]
@@ -148,6 +170,7 @@ def main():
     err_t = torch.from_numpy(err[..., 0] if err.ndim == 3 else err).to(dev)  # with applyMagma=False FLIP returns the raw error map [H, W, 1] (the default is a magma-coloured RGB image, NOT the error)
     res = dict(
         scene=a.scene, camera=a.camera, size=[W, H], frames=a.frames, ambient=a.ambient, materials_fitted=len(per),
+        materials_filter=a.materials, fit_dir=a.fit,
         neural_pixel_share=float(mask.sum()) / float(gb["valid"].sum()),
         flip_whole_frame=float(mean_flip), flip_neural_pixels=float(err_t[mask].mean()),
         psnr_whole_frame=psnr(d_neu, d_ref), psnr_neural_pixels=psnr(d_neu[mask], d_ref[mask]),
@@ -155,7 +178,7 @@ def main():
         bc_bytes_with_mips_total=sum(p["bc_bytes_with_mips"] for p in per), per_material=per,
         checks=["checkpoint psnr_texel == metrics.json (<0.02 dB), per material", "per-pixel forward == pre-decoded texels, per material",
                 "target pushed through the neural path renders identically (max abs diff 0)"],
-        note=("CUDA decoder v2 on concat4 fits with NVFP4 latents and layer-1 weights; reference = decoded BC textures; identical jitter and tap seeds."
+        note=(f"CUDA decoder v2 on {'/'.join(sorted({f['model'].filter for f in fits}))} fits with NVFP4 latents and layer-1 weights; reference = decoded BC textures; identical jitter and tap seeds."
               if v2 else "PyTorch decode of NVFP4 latents (bilinear model), not the CUDA kernel. Reference = decoded BC textures. Frames use identical jitter and tap seeds."),
         **extra,
     )

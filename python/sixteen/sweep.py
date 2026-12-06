@@ -40,6 +40,7 @@ def main():
     ap.add_argument("config")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--reverse", action="store_true", help="walk the runs from the end (a second machine meets the first in the middle)")
     args = ap.parse_args()
     cfg = yaml.safe_load(open(args.config))
     out = ROOT / "out" / cfg["name"]
@@ -54,7 +55,8 @@ def main():
         for m in cfg["sweep"]["material"]:
             if not (out / m / "reference").exists():
                 save_reference_crops(m, out / m / "reference")
-    for i, (name, kw) in enumerate(runs):
+    order = list(enumerate(runs))
+    for i, (name, kw) in reversed(order) if args.reverse else order:
         if i % n != k or (out / name / "metrics.json").exists():
             continue
         print(f"[{i + 1}/{len(runs)}] {name}", flush=True)

@@ -1,0 +1,1212 @@
+{
+ "size": [
+  1920,
+  1080
+ ],
+ "cameras": {
+  "entrance": {
+   "valid_pixels": 2037834,
+   "frame_pixels": 2073600
+  },
+  "bar": {
+   "valid_pixels": 2053355,
+   "frame_pixels": 2073600
+  }
+ },
+ "materials": [
+  {
+   "index": 0,
+   "name": "Paris_Cashregister",
+   "stem": "Paris_Cashregister",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 6866,
+    "bar": 4051
+   }
+  },
+  {
+   "index": 1,
+   "name": "Paris_Cashregister_Buttons",
+   "stem": "Paris_Cashregister_Buttons",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 2,
+   "name": "Paris_Cashregister_Glass",
+   "stem": "Paris_Cashregister_Glass",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 637,
+    "bar": 184
+   }
+  },
+  {
+   "index": 3,
+   "name": "Paris_Coasters_01",
+   "stem": "Paris_Coasters_01",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 867,
+    "bar": 6057
+   }
+  },
+  {
+   "index": 4,
+   "name": "ToffeeJar_Metal",
+   "stem": "ToffeeJar_Metal",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 338,
+    "bar": 535
+   }
+  },
+  {
+   "index": 5,
+   "name": "ToffeeJar_Label",
+   "stem": "ToffeeJar_Label",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 9119,
+    "bar": 6629
+   }
+  },
+  {
+   "index": 6,
+   "name": "CookieJar_Cookies",
+   "stem": "CookieJar_Cookies",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 7,
+   "name": "TransparentGlass.DoubleSided",
+   "stem": "TransparentGlass",
+   "failed_rules": [
+    "no detail (albedo 16^2, normal 1^2)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 513,
+   "tex_bytes_with_mips": 1136,
+   "pixels": {
+    "entrance": 32027,
+    "bar": 24836
+   }
+  },
+  {
+   "index": 8,
+   "name": "Paris_LiquorBottle_01_Glass_Wine",
+   "stem": "Paris_LiquorBottle_01_Glass_Wine",
+   "failed_rules": [
+    "no detail (albedo 16^2, normal 1^2)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 513,
+   "tex_bytes_with_mips": 1136,
+   "pixels": {
+    "entrance": 5888,
+    "bar": 3647
+   }
+  },
+  {
+   "index": 9,
+   "name": "Paris_LiquorBottle_01_Caps",
+   "stem": "Paris_LiquorBottle_01_Caps",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 1700,
+    "bar": 2006
+   }
+  },
+  {
+   "index": 10,
+   "name": "Metal_Chrome1",
+   "stem": "Metal_Chrome1",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 479,
+    "bar": 13294
+   }
+  },
+  {
+   "index": 11,
+   "name": "Cloth",
+   "stem": "Cloth",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 335
+   }
+  },
+  {
+   "index": 12,
+   "name": "Paris_Table_cloth_01",
+   "stem": "Paris_Table_cloth_01",
+   "failed_rules": [
+    "missing specular map",
+    "real alpha (opacity)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194560,
+   "tex_bytes_with_mips": 5593056,
+   "pixels": {
+    "entrance": 20253,
+    "bar": 7159
+   }
+  },
+  {
+   "index": 13,
+   "name": "curtainA",
+   "stem": "curtainA",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 250,
+    "bar": 1224
+   }
+  },
+  {
+   "index": 14,
+   "name": "curtainB1",
+   "stem": "curtainB1",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 8739,
+    "bar": 30266
+   }
+  },
+  {
+   "index": 15,
+   "name": "Cutlery_chrome",
+   "stem": "Cutlery_chrome",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 2667,
+    "bar": 783
+   }
+  },
+  {
+   "index": 16,
+   "name": "Cutlery_details",
+   "stem": "Cutlery_details",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 3338,
+    "bar": 337
+   }
+  },
+  {
+   "index": 17,
+   "name": "Paris_Doormat",
+   "stem": "Paris_Doormat",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 48,
+    "bar": 0
+   }
+  },
+  {
+   "index": 18,
+   "name": "NapkinHolder_01",
+   "stem": "NapkinHolder_01",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 2097409,
+   "tex_bytes_with_mips": 2796984,
+   "pixels": {
+    "entrance": 6100,
+    "bar": 857
+   }
+  },
+  {
+   "index": 19,
+   "name": "Trolley_Plastic",
+   "stem": "Trolley_Plastic",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 12
+   }
+  },
+  {
+   "index": 20,
+   "name": "Trolley_Wheels",
+   "stem": "Trolley_Wheels",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 229
+   }
+  },
+  {
+   "index": 21,
+   "name": "Trolley_Wood_Painted",
+   "stem": "Trolley_Wood_Painted",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 3547
+   }
+  },
+  {
+   "index": 22,
+   "name": "Paris_BarStool",
+   "stem": "Paris_BarStool",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 14439,
+    "bar": 29523
+   }
+  },
+  {
+   "index": 23,
+   "name": "Paris_Beertap",
+   "stem": "Paris_Beertap",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 4172,
+    "bar": 4650
+   }
+  },
+  {
+   "index": 24,
+   "name": "MASTER_Interior_01_Plaster",
+   "stem": "MASTER_Interior_01_Plaster",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 136457,
+    "bar": 205234
+   }
+  },
+  {
+   "index": 25,
+   "name": "MASTER_Interior_01_Wood",
+   "stem": "MASTER_Interior_01_Wood",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 201413,
+    "bar": 193305
+   }
+  },
+  {
+   "index": 26,
+   "name": "MASTER_Interior_01_Wooden_stuco",
+   "stem": "MASTER_Interior_01_Wooden_stuco",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 3727,
+    "bar": 55282
+   }
+  },
+  {
+   "index": 27,
+   "name": "MASTER_Interior_01_Plaster_Red",
+   "stem": "MASTER_Interior_01_Plaster_Red",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 65537,
+    "bar": 435167
+   }
+  },
+  {
+   "index": 28,
+   "name": "MASTER_Wood_Painted3",
+   "stem": "MASTER_Wood_Painted3",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 29,
+   "name": "MASTER_Interior_01_Grid",
+   "stem": "MASTER_Interior_01_Grid",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 30,
+   "name": "MASTER_Interior_01_Brushed_Metal",
+   "stem": "MASTER_Interior_01_Brushed_Metal",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 18265,
+    "bar": 16446
+   }
+  },
+  {
+   "index": 31,
+   "name": "MASTER_Interior_01_Plaster2",
+   "stem": "MASTER_Interior_01_Plaster2",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 32,
+   "name": "MASTER_Interior_01_Frozen_Glass",
+   "stem": "MASTER_Interior_01_Frozen_Glass",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 314,
+    "bar": 260
+   }
+  },
+  {
+   "index": 33,
+   "name": "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+   "stem": "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 125156,
+    "bar": 543462
+   }
+  },
+  {
+   "index": 34,
+   "name": "MASTER_Interior_01_Paris_Bartrim",
+   "stem": "MASTER_Interior_01_Paris_Bartrim",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 86445,
+    "bar": 103406
+   }
+  },
+  {
+   "index": 35,
+   "name": "MASTER_Interior_01_White_Plastic",
+   "stem": "MASTER_Interior_01_White_Plastic",
+   "failed_rules": [
+    "no detail (albedo 16^2, normal 1^2)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 513,
+   "tex_bytes_with_mips": 1136,
+   "pixels": {
+    "entrance": 474,
+    "bar": 590
+   }
+  },
+  {
+   "index": 36,
+   "name": "MASTER_Interior_01_Grid1",
+   "stem": "MASTER_Interior_01_Grid1",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 1124,
+    "bar": 1394
+   }
+  },
+  {
+   "index": 37,
+   "name": "MASTER_Interior_01_Material",
+   "stem": "MASTER_Interior_01_Material",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 2097409,
+   "tex_bytes_with_mips": 2796984,
+   "pixels": {
+    "entrance": 1722,
+    "bar": 3094
+   }
+  },
+  {
+   "index": 38,
+   "name": "MASTER_Interior_01_Paris_Lantern",
+   "stem": "MASTER_Interior_01_Paris_Lantern",
+   "failed_rules": [
+    "emissive map",
+    "real alpha (opacity)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 10486016,
+   "tex_bytes_with_mips": 13981960,
+   "pixels": {
+    "entrance": 4375,
+    "bar": 5271
+   }
+  },
+  {
+   "index": 39,
+   "name": "Paris_Ceiling_Lamp",
+   "stem": "Paris_Ceiling_Lamp",
+   "failed_rules": [
+    "emissive map"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 8388864,
+   "tex_bytes_with_mips": 11185744,
+   "pixels": {
+    "entrance": 12581,
+    "bar": 7616
+   }
+  },
+  {
+   "index": 40,
+   "name": "Paris_CeilingFan",
+   "stem": "Paris_CeilingFan",
+   "failed_rules": [
+    "emissive map"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 8388864,
+   "tex_bytes_with_mips": 11185744,
+   "pixels": {
+    "entrance": 4777,
+    "bar": 0
+   }
+  },
+  {
+   "index": 41,
+   "name": "Paris_Table_03",
+   "stem": "Paris_Table_03",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 278473,
+    "bar": 259507
+   }
+  },
+  {
+   "index": 42,
+   "name": "Metal_Worn_01",
+   "stem": "Metal_Worn_01",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 193,
+    "bar": 44
+   }
+  },
+  {
+   "index": 43,
+   "name": "Wood",
+   "stem": "Wood",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 16
+   }
+  },
+  {
+   "index": 44,
+   "name": "Plastic_02",
+   "stem": "Plastic_02",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 11
+   }
+  },
+  {
+   "index": 45,
+   "name": "Plants_Metal_Base_01",
+   "stem": "Plants_Metal_Base_01",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 2573,
+    "bar": 1133
+   }
+  },
+  {
+   "index": 46,
+   "name": "Plants_plants.DoubleSided",
+   "stem": "Plants_plants",
+   "failed_rules": [
+    "real alpha (opacity)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 8388864,
+   "tex_bytes_with_mips": 11185616,
+   "pixels": {
+    "entrance": 3340,
+    "bar": 1150
+   }
+  },
+  {
+   "index": 47,
+   "name": "Paris_LiquorBottle_02_Glass",
+   "stem": "Paris_LiquorBottle_02_Glass",
+   "failed_rules": [
+    "no detail (albedo 16^2, normal 1^2)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 513,
+   "tex_bytes_with_mips": 1136,
+   "pixels": {
+    "entrance": 4403,
+    "bar": 1737
+   }
+  },
+  {
+   "index": 48,
+   "name": "Paris_LiquorBottle_01_Glass",
+   "stem": "Paris_LiquorBottle_01_Glass",
+   "failed_rules": [
+    "no detail (albedo 16^2, normal 1^2)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 513,
+   "tex_bytes_with_mips": 1136,
+   "pixels": {
+    "entrance": 3204,
+    "bar": 1253
+   }
+  },
+  {
+   "index": 49,
+   "name": "Paris_LiquorBottle_03_Glass",
+   "stem": "Paris_LiquorBottle_03_Glass",
+   "failed_rules": [
+    "no detail (albedo 16^2, normal 1^2)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 513,
+   "tex_bytes_with_mips": 1136,
+   "pixels": {
+    "entrance": 2949,
+    "bar": 2126
+   }
+  },
+  {
+   "index": 50,
+   "name": "Paris_Painting_Metal",
+   "stem": "Paris_Painting_Metal",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 1939,
+    "bar": 17952
+   }
+  },
+  {
+   "index": 51,
+   "name": "Paris_Paintings",
+   "stem": "Paris_Paintings",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 1901,
+    "bar": 30850
+   }
+  },
+  {
+   "index": 52,
+   "name": "Paris_Paintings_Glass",
+   "stem": "Paris_Paintings_Glass",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 53,
+   "name": "Plates_Details",
+   "stem": "Plates_Details",
+   "failed_rules": [
+    "real alpha (opacity)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 8388864,
+   "tex_bytes_with_mips": 11185616,
+   "pixels": {
+    "entrance": 1977,
+    "bar": 444
+   }
+  },
+  {
+   "index": 54,
+   "name": "Plates_Ceramic",
+   "stem": "Plates_Ceramic",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 21482,
+    "bar": 5014
+   }
+  },
+  {
+   "index": 55,
+   "name": "Paris_Radiator",
+   "stem": "Paris_Radiator",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 86,
+    "bar": 3313
+   }
+  },
+  {
+   "index": 56,
+   "name": "Rubber_Bar_Mat_01",
+   "stem": "Rubber_Bar_Mat_01",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 57,
+   "name": "Plastic_01",
+   "stem": "Plastic_01",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 175,
+    "bar": 137
+   }
+  },
+  {
+   "index": 58,
+   "name": "ToffeeJar_Toffee",
+   "stem": "ToffeeJar_Toffee",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 1,
+    "bar": 10
+   }
+  },
+  {
+   "index": 59,
+   "name": "Paris_Wall_Light_Interior",
+   "stem": "Paris_Wall_Light_Interior",
+   "failed_rules": [
+    "emissive map"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 8388864,
+   "tex_bytes_with_mips": 11185744,
+   "pixels": {
+    "entrance": 5334,
+    "bar": 3003
+   }
+  },
+  {
+   "index": 60,
+   "name": "Paris_Wall_Bulb_Light",
+   "stem": "Paris_Wall_Bulb_Light",
+   "failed_rules": [
+    "no detail (albedo 16^2, normal 1^2)"
+   ],
+   "eligible": false,
+   "fitted": false,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 513,
+   "tex_bytes_with_mips": 1136,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 61,
+   "name": "Wall_Lamp",
+   "stem": "Wall_Lamp",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 131,
+    "bar": 231
+   }
+  },
+  {
+   "index": 62,
+   "name": "Metal_Bronze_01",
+   "stem": "Metal_Bronze_01",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 4194816,
+   "tex_bytes_with_mips": 5593552,
+   "pixels": {
+    "entrance": 89,
+    "bar": 175
+   }
+  },
+  {
+   "index": 63,
+   "name": "WickerBasket",
+   "stem": "WickerBasket",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 1617,
+    "bar": 1351
+   }
+  },
+  {
+   "index": 64,
+   "name": "MASTER_Wood_Painted3",
+   "stem": "MASTER_Wood_Painted3",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": true,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 606633,
+    "bar": 13210
+   }
+  },
+  {
+   "index": 65,
+   "name": "MASTER_Glass_Exterior",
+   "stem": "MASTER_Glass_Exterior",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 66,
+   "name": "MASTER_Bistro_Main_Door",
+   "stem": "MASTER_Bistro_Main_Door",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": true,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 8388608,
+   "tex_bytes_with_mips": 11185248,
+   "pixels": {
+    "entrance": 321017,
+    "bar": 0
+   }
+  },
+  {
+   "index": 67,
+   "name": "MASTER_Concrete_Yellow",
+   "stem": "MASTER_Concrete_Yellow",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 68,
+   "name": "MASTER_Concrete_Grooved",
+   "stem": "MASTER_Concrete_Grooved",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 69,
+   "name": "MASTER_Concrete",
+   "stem": "MASTER_Concrete",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 0,
+    "bar": 0
+   }
+  },
+  {
+   "index": 70,
+   "name": "MASTER_Concrete1",
+   "stem": "MASTER_Concrete1",
+   "failed_rules": [],
+   "eligible": true,
+   "fitted": true,
+   "original_ten": false,
+   "duplicate_of_earlier_slot": false,
+   "tex_bytes_top": 6291712,
+   "tex_bytes_with_mips": 8389400,
+   "pixels": {
+    "entrance": 23,
+    "bar": 0
+   }
+  }
+ ],
+ "distinct_texture_sets_of_56": 49,
+ "byte_identical_groups": [
+  [
+   "Paris_Cashregister_Glass",
+   "Paris_Paintings_Glass"
+  ],
+  [
+   "Trolley_Plastic",
+   "Plastic_02",
+   "Plastic_01"
+  ],
+  [
+   "Trolley_Wood_Painted",
+   "MASTER_Wood_Painted3"
+  ],
+  [
+   "MASTER_Interior_01_Plaster",
+   "MASTER_Interior_01_Plaster2"
+  ],
+  [
+   "MASTER_Interior_01_Wood",
+   "Paris_Table_03"
+  ],
+  [
+   "MASTER_Interior_01_Wooden_stuco",
+   "Wood"
+  ]
+ ]
+}
