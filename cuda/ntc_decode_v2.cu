@@ -55,6 +55,7 @@ struct Weights {
   const uint2* w23;         // layers 2-3, as v1
   const float* bias;        // [64 + 64 + 16]
   const float* k;           // FP4 paths: per-tensor scale per (grid, term), in MMA order
+  int bilerp;               // 1: bilerp4 model, each texel's block scale x its bilinear weight (E4M3)
 };
 
 // layer-1 modes
@@ -194,9 +195,19 @@ struct Fetch {
   uint32_t ape[4];
 };
 
+// bilerp4: texel j's scale byte times its bilinear weight, rounded to E4M3 (same ops as model.weight_taps)
+__device__ __forceinline__ uint32_t weighted_scale(uint8_t byte, const float* f, int j, bool bilerp) {
+  if (!bilerp) return byte;
+  const float fx = f[0], fy = f[1], gx = __fsub_rn(1.f, fx), gy = __fsub_rn(1.f, fy);
+  const float w = __fmul_rn((j & 1) ? fx : gx, (j & 2) ? fy : gy);
+  __nv_fp8_e4m3 s8;
+  s8.__x = byte;
+  return __nv_cvt_float_to_fp8(__fmul_rn(float(s8), w), __NV_SATFINITE, __NV_E4M3);
+}
+
 template <int MODE>
 __device__ __forceinline__ Fetch fetch(const Grid* grids, int base, int n_pix, int W, int H, uint32_t frame,
-                                       const float2* __restrict__ uv, int lane) {
+                                       const float2* __restrict__ uv, int lane, bool bilerp) {
   const int gq = lane >> 2, tq = lane & 3;
   const float two_pi = 6.283185307f;
   Fetch F;
@@ -218,12 +229,13 @@ __device__ __forceinline__ Fetch fetch(const Grid* grids, int base, int n_pix, i
     if constexpr (MODE == MODE_F16) {
 #pragma unroll
       for (int h = 0; h < 2; ++h)
-        F.s[k][h] = uint32_t(g.scales[T[h].t[k][tq >> 1]]) | (uint32_t(g.scales[T[h].t[k][2 + (tq >> 1)]]) << 8);
+        F.s[k][h] = weighted_scale(g.scales[T[h].t[k][tq >> 1]], T[h].f[k], tq >> 1, bilerp) |
+                    (weighted_scale(g.scales[T[h].t[k][2 + (tq >> 1)]], T[h].f[k], 2 + (tq >> 1), bilerp) << 8);
     } else {
       uint32_t sa = 0;
       if (tq < 2) {  // lane 4*gq + 0 holds row gq, lane 4*gq + 1 holds row gq + 8
 #pragma unroll
-        for (int j = 0; j < 4; ++j) sa |= uint32_t(g.scales[T[tq].t[k][j]]) << (8 * j);
+        for (int j = 0; j < 4; ++j) sa |= weighted_scale(g.scales[T[tq].t[k][j]], T[tq].f[k], j, bilerp) << (8 * j);
       }
       F.s[k][0] = sa;
       F.s[k][1] = 0;
@@ -363,16 +375,16 @@ __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, i
   int base = (blockIdx.x * (blockDim.x >> 5) + (threadIdx.x >> 5)) * 16;
   if (base >= n_pix) return;
 #if PREFETCH
-  Fetch cur = fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane);
+  Fetch cur = fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp);
   for (; base < n_pix; base += stride) {
     Fetch nxt;
-    if (base + stride < n_pix) nxt = fetch<MODE>(grids, base + stride, n_pix, W, H, frame, uv, lane);  // warp-uniform
+    if (base + stride < n_pix) nxt = fetch<MODE>(grids, base + stride, n_pix, W, H, frame, uv, lane, wt.bilerp);  // warp-uniform
     compute<MODE>(cur, grids, base, n_pix, wt, s_w1, s_sf, s_pe, s_w23, s_bias, out, lane);
     cur = nxt;
   }
 #else
   for (; base < n_pix; base += stride)
-    compute<MODE>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane), grids, base, n_pix, wt, s_w1, s_sf, s_pe,
+    compute<MODE>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp), grids, base, n_pix, wt, s_w1, s_sf, s_pe,
                   s_w23, s_bias, out, lane);
 #endif
 }
@@ -396,7 +408,7 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
                      torch::Tensor codes1, torch::Tensor scales1, double gscale1, int64_t w1, int64_t h1,
                      int64_t W, int64_t H, torch::Tensor uv, int64_t frame, torch::Tensor w1_fp4, torch::Tensor w1_sf,
                      torch::Tensor w1_fp16, torch::Tensor w1_pe, torch::Tensor w23,
-                     torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks) {
+                     torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp) {
   const int terms = int(w1_fp4.numel() * w1_fp4.element_size() / (2 * N1 * 32 * 8));  // weight terms packed
   TORCH_CHECK(terms == 1 || terms == 2, "w1_fp4: 1 or 2 terms");
   TORCH_CHECK(mode != MODE_F4 || terms == 1, "mode fp4 needs 1-term weights");
@@ -406,7 +418,7 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
   Weights wt{ptr<uint2>(w1_fp4, terms * 2 * N1 * 32 * 8, "w1_fp4"), ptr<uint32_t>(w1_sf, terms * 2 * N1 * 32 * 4, "w1_sf"),
              ptr<uint2>(w1_fp16, W1_FP16_FRAGS * 32 * 8, "w1_fp16"), ptr<uint2>(w1_pe, PE_FRAGS * 32 * 8, "w1_pe"),
              ptr<uint2>(w23, L23_FRAGS * 32 * 8, "w23"), ptr<float>(bias, 144 * 4, "bias"),
-             k.data_ptr<float>()};
+             k.data_ptr<float>(), int(bilerp)};
   int n = uv.size(0);
   auto out = torch::empty({n, OUT_CH}, uv.options());
   Grid a = make_grid(codes0, scales0, gscale0, w0, h0), b = make_grid(codes1, scales1, gscale1, w1, h1);

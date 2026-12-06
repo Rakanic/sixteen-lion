@@ -242,7 +242,11 @@ class CudaDecoderV2:
     MODES = {"fp16": 0, "fp4": 1, "fp4x2": 2}
 
     def __init__(self, model: NeuralTexture, res, device="cuda"):
-        assert model.filter == "concat4" and model.w1_fmt in ("nvfp4", "nvfp4x2"), "needs concat4 + w1_fmt nvfp4[x2]"
+        assert model.filter in ("concat4", "bilerp4") and model.w1_fmt in ("nvfp4", "nvfp4x2"), \
+            "needs a concat4 or bilerp4 model with w1_fmt nvfp4[x2]"
+        self.bilerp = model.filter == "bilerp4"
+        if self.bilerp:
+            model.fmt = "nvfp4"  # weight_taps rounds scale x weight to E4M3, as the kernel does
         self.terms = 2 if model.w1_fmt == "nvfp4x2" else 1
         lin = [m for m in model.mlp if isinstance(m, torch.nn.Linear)]
         assert [l.in_features for l in lin] == [140, 64, 64] and [l.out_features for l in lin] == [64, 64, 9]
@@ -325,7 +329,7 @@ class CudaDecoderV2:
                                 g1["codes"], g1["scales"], g1["gscale"], g1["w"], g1["h"],
                                 self.W, self.H, uv.contiguous(), int(frame), self.w1_fp4, self.w1_sf, self.w1_fp16,
                                 self.w1_pe, self.w23, self.bias, self.k_t, self.MODES[mode],
-                                blocks or self.blocks)
+                                blocks or self.blocks, self.bilerp)
 
     def stf_centers(self, uv, frame=0):
         """Texel centers picked by the kernel's output-space STF (bit-exact)."""

@@ -1,0 +1,370 @@
+{
+ "_about": "castle_brick_07, concat4 FP4-direct models (NVFP4 latents; layer-1 weights NVFP4 one-part or two-part), 2 training seeds; tools/shading_rounding.py defaults (band 0.05, 3000 steps). vs_bilinear_nearest_pct compares with the bilinear model at round-to-nearest (results/w1-weights, mean of 2 seeds).",
+ "bilinear_nearest_flip": 0.0558445875843366,
+ "summary": {
+  "one-part nearest": {
+   "flip": 0.061868020643790565,
+   "flip_unseen": 0.06533417416115601,
+   "vs_bilinear_nearest_pct": 10.786064182777544
+  },
+  "one-part texel": {
+   "flip": 0.059956795846422516,
+   "flip_unseen": 0.06328116171061993,
+   "vs_bilinear_nearest_pct": 7.363664841961004
+  },
+  "one-part shading": {
+   "flip": 0.05412505815426509,
+   "flip_unseen": 0.05771814472973347,
+   "vs_bilinear_nearest_pct": -3.079133546245061
+  },
+  "two-part nearest": {
+   "flip": 0.056701170901457466,
+   "flip_unseen": 0.06060154487689336,
+   "vs_bilinear_nearest_pct": 1.5338698953184071
+  },
+  "two-part texel": {
+   "flip": 0.0553968461851279,
+   "flip_unseen": 0.05932787371178468,
+   "vs_bilinear_nearest_pct": -0.8017632837426181
+  },
+  "two-part shading": {
+   "flip": 0.0525718592107296,
+   "flip_unseen": 0.056770105535785355,
+   "vs_bilinear_nearest_pct": -5.860421779755331
+  }
+ },
+ "runs": {
+  "one-part s0": {
+   "nearest": {
+    "psnr_texel": 31.724567445868416,
+    "psnr_albedo": 32.396183625052444,
+    "psnr_normal": 31.502893649289597,
+    "psnr_arm": 31.346663348927073,
+    "psnr_shaded_overhead": 34.793160816690325,
+    "flip_overhead": 0.062389031052589417,
+    "psnr_shaded_grazing": 31.01767321694734,
+    "flip_grazing": 0.06272879242897034,
+    "psnr_shaded_specular": 33.875384418734924,
+    "flip_specular": 0.06098271533846855,
+    "psnr_shaded": 33.2287394841242,
+    "flip": 0.06203351294000944,
+    "psnr_unseen_sky": 36.67436851787498,
+    "flip_unseen_sky": 0.052069541066884995,
+    "psnr_unseen_bright": 28.547027283009086,
+    "flip_unseen_bright": 0.08953331410884857,
+    "psnr_unseen_phong": 34.76060636763049,
+    "flip_unseen_phong": 0.05410677567124367,
+    "psnr_unseen": 33.327334056171516,
+    "flip_unseen": 0.06523654361565907
+   },
+   "info": {
+    "texel": {
+     "free_frac": 0.32707366943359373,
+     "flipped_frac_of_free": 0.008858717710670816
+    },
+    "shading": {
+     "free_frac": 0.32707366943359373,
+     "flipped_frac_of_free": 0.07359482810903611
+    }
+   },
+   "texel": {
+    "psnr_texel": 31.84302807967985,
+    "psnr_albedo": 32.564889360805935,
+    "psnr_normal": 31.584509477940234,
+    "psnr_arm": 31.461587607804233,
+    "psnr_shaded_overhead": 34.967943250806826,
+    "flip_overhead": 0.05995514988899231,
+    "psnr_shaded_grazing": 31.090449754493193,
+    "flip_grazing": 0.061071429401636124,
+    "psnr_shaded_specular": 34.02708876358621,
+    "flip_specular": 0.05867665633559227,
+    "psnr_shaded": 33.361827256295406,
+    "flip": 0.05990107854207357,
+    "psnr_unseen_sky": 36.842915840993186,
+    "flip_unseen_sky": 0.05005018040537834,
+    "psnr_unseen_bright": 28.676496913972187,
+    "flip_unseen_bright": 0.08625559508800507,
+    "psnr_unseen_phong": 34.85515621993939,
+    "flip_unseen_phong": 0.05291450023651123,
+    "psnr_unseen": 33.458189658301585,
+    "flip_unseen": 0.06307342524329822
+   },
+   "shading": {
+    "psnr_texel": 32.00933057807647,
+    "psnr_albedo": 32.81926461086695,
+    "psnr_normal": 31.807104123907134,
+    "psnr_arm": 31.50757881640356,
+    "psnr_shaded_overhead": 35.364667103660324,
+    "flip_overhead": 0.05395921319723129,
+    "psnr_shaded_grazing": 31.396905218746447,
+    "flip_grazing": 0.05516750365495682,
+    "psnr_shaded_specular": 34.42085983785189,
+    "flip_specular": 0.05235697701573372,
+    "psnr_shaded": 33.72747738675289,
+    "flip": 0.053827897955973945,
+    "psnr_unseen_sky": 37.16471335020947,
+    "flip_unseen_sky": 0.04579491168260574,
+    "psnr_unseen_bright": 29.070055363113553,
+    "flip_unseen_bright": 0.07661566138267517,
+    "psnr_unseen_phong": 35.17828377567885,
+    "flip_unseen_phong": 0.04952143877744675,
+    "psnr_unseen": 33.80435082966729,
+    "flip_unseen": 0.057310670614242554
+   },
+   "material": "castle_brick_07",
+   "fmt": "nvfp4",
+   "loss": "texel+4*shading",
+   "train_seed": 0,
+   "round_seed": 0
+  },
+  "one-part s1": {
+   "nearest": {
+    "psnr_texel": 31.61625969918111,
+    "psnr_albedo": 32.36140473996891,
+    "psnr_normal": 31.358722914765693,
+    "psnr_arm": 31.215894041380125,
+    "psnr_shaded_overhead": 34.847724985458726,
+    "flip_overhead": 0.0613701306283474,
+    "psnr_shaded_grazing": 30.88477821430855,
+    "flip_grazing": 0.0638621374964714,
+    "psnr_shaded_specular": 33.895804671941036,
+    "flip_specular": 0.05987531691789627,
+    "psnr_shaded": 33.2094359572361,
+    "flip": 0.06170252834757169,
+    "psnr_unseen_sky": 36.67826685815829,
+    "flip_unseen_sky": 0.051720861345529556,
+    "psnr_unseen_bright": 28.469350706319794,
+    "flip_unseen_bright": 0.08952344208955765,
+    "psnr_unseen_phong": 34.6267837563304,
+    "flip_unseen_phong": 0.055051110684871674,
+    "psnr_unseen": 33.25813377360283,
+    "flip_unseen": 0.06543180470665295
+   },
+   "info": {
+    "texel": {
+     "free_frac": 0.32456378936767577,
+     "flipped_frac_of_free": 0.008289606140866889
+    },
+    "shading": {
+     "free_frac": 0.32456378936767577,
+     "flipped_frac_of_free": 0.07527580599759409
+    }
+   },
+   "texel": {
+    "psnr_texel": 31.72701984646612,
+    "psnr_albedo": 32.51685673714257,
+    "psnr_normal": 31.4239565442611,
+    "psnr_arm": 31.336798455494417,
+    "psnr_shaded_overhead": 34.982072644765466,
+    "flip_overhead": 0.059317417442798615,
+    "psnr_shaded_grazing": 30.935525196085962,
+    "flip_grazing": 0.06257225573062897,
+    "psnr_shaded_specular": 34.002429573324434,
+    "flip_specular": 0.058147866278886795,
+    "psnr_shaded": 33.30667580472529,
+    "flip": 0.06001251315077146,
+    "psnr_unseen_sky": 36.81980576645904,
+    "flip_unseen_sky": 0.049849171191453934,
+    "psnr_unseen_bright": 28.56099876524221,
+    "flip_unseen_bright": 0.08674562722444534,
+    "psnr_unseen_phong": 34.73440791952206,
+    "flip_unseen_phong": 0.053871896117925644,
+    "psnr_unseen": 33.3717374837411,
+    "flip_unseen": 0.06348889817794164
+   },
+   "shading": {
+    "psnr_texel": 31.89047404708727,
+    "psnr_albedo": 32.748035900411224,
+    "psnr_normal": 31.652191940040773,
+    "psnr_arm": 31.38749592018072,
+    "psnr_shaded_overhead": 35.3282272595567,
+    "flip_overhead": 0.05405881628394127,
+    "psnr_shaded_grazing": 31.26446643618678,
+    "flip_grazing": 0.05650502070784569,
+    "psnr_shaded_specular": 34.362947137186566,
+    "flip_specular": 0.05270281806588173,
+    "psnr_shaded": 33.65188027764335,
+    "flip": 0.05442221835255623,
+    "psnr_unseen_sky": 37.10066224540407,
+    "flip_unseen_sky": 0.04593163728713989,
+    "psnr_unseen_bright": 28.91425999311766,
+    "flip_unseen_bright": 0.07819011807441711,
+    "psnr_unseen_phong": 35.06620208231441,
+    "flip_unseen_phong": 0.050255101174116135,
+    "psnr_unseen": 33.69370810694539,
+    "flip_unseen": 0.05812561884522438
+   },
+   "material": "castle_brick_07",
+   "fmt": "nvfp4",
+   "loss": "texel+4*shading",
+   "train_seed": 1,
+   "round_seed": 0
+  },
+  "two-part s0": {
+   "nearest": {
+    "psnr_texel": 32.03258480634802,
+    "psnr_albedo": 32.86368139374833,
+    "psnr_normal": 31.919790321075915,
+    "psnr_arm": 31.43370126438613,
+    "psnr_shaded_overhead": 35.5123572523576,
+    "flip_overhead": 0.05717729404568672,
+    "psnr_shaded_grazing": 31.49129349040517,
+    "flip_grazing": 0.055449455976486206,
+    "psnr_shaded_specular": 34.5356366987695,
+    "flip_specular": 0.055115457624197006,
+    "psnr_shaded": 33.846429147177425,
+    "flip": 0.05591406921545664,
+    "psnr_unseen_sky": 37.243931182497725,
+    "flip_unseen_sky": 0.04837355762720108,
+    "psnr_unseen_bright": 29.134589507510587,
+    "flip_unseen_bright": 0.08115486055612564,
+    "psnr_unseen_phong": 35.2233257263479,
+    "flip_unseen_phong": 0.05051428824663162,
+    "psnr_unseen": 33.867282138785406,
+    "flip_unseen": 0.06001423547665278
+   },
+   "info": {
+    "texel": {
+     "free_frac": 0.35854053497314453,
+     "flipped_frac_of_free": 0.005524035993477978
+    },
+    "shading": {
+     "free_frac": 0.35854053497314453,
+     "flipped_frac_of_free": 0.03461619280928404
+    }
+   },
+   "texel": {
+    "psnr_texel": 32.119961267057036,
+    "psnr_albedo": 32.98390715690965,
+    "psnr_normal": 31.97861345201091,
+    "psnr_arm": 31.523148880189677,
+    "psnr_shaded_overhead": 35.642729939808284,
+    "flip_overhead": 0.055633656680583954,
+    "psnr_shaded_grazing": 31.553613259105195,
+    "flip_grazing": 0.05436718091368675,
+    "psnr_shaded_specular": 34.64948874307947,
+    "flip_specular": 0.05366193503141403,
+    "psnr_shaded": 33.94861064733099,
+    "flip": 0.05455425754189491,
+    "psnr_unseen_sky": 37.36700475114495,
+    "flip_unseen_sky": 0.04706008732318878,
+    "psnr_unseen_bright": 29.225641458718652,
+    "flip_unseen_bright": 0.07908013463020325,
+    "psnr_unseen_phong": 35.30977236127252,
+    "flip_unseen_phong": 0.049664456397295,
+    "psnr_unseen": 33.96747285704537,
+    "flip_unseen": 0.05860155945022901
+   },
+   "shading": {
+    "psnr_texel": 32.20227985541646,
+    "psnr_albedo": 33.127035089405375,
+    "psnr_normal": 32.09968123924713,
+    "psnr_arm": 31.528281843954417,
+    "psnr_shaded_overhead": 35.88025622794083,
+    "flip_overhead": 0.053010836243629456,
+    "psnr_shaded_grazing": 31.73601379474242,
+    "flip_grazing": 0.05169493705034256,
+    "psnr_shaded_specular": 34.88724660140897,
+    "flip_specular": 0.05088619515299797,
+    "psnr_shaded": 34.1678388746974,
+    "flip": 0.051863989482323326,
+    "psnr_unseen_sky": 37.55173714626923,
+    "flip_unseen_sky": 0.04518470913171768,
+    "psnr_unseen_bright": 29.454808423107867,
+    "flip_unseen_bright": 0.07477996498346329,
+    "psnr_unseen_phong": 35.505314499863935,
+    "flip_unseen_phong": 0.04806546866893768,
+    "psnr_unseen": 34.170620023080346,
+    "flip_unseen": 0.056010047594706215
+   },
+   "material": "castle_brick_07",
+   "fmt": "nvfp4",
+   "loss": "texel+4*shading",
+   "train_seed": 0,
+   "round_seed": 0
+  },
+  "two-part s1": {
+   "nearest": {
+    "psnr_texel": 31.959682329896488,
+    "psnr_albedo": 32.823252699593176,
+    "psnr_normal": 31.860937583802436,
+    "psnr_arm": 31.32512775849106,
+    "psnr_shaded_overhead": 35.44427725944249,
+    "flip_overhead": 0.05864845961332321,
+    "psnr_shaded_grazing": 31.468594086141472,
+    "flip_grazing": 0.05708020180463791,
+    "psnr_shaded_specular": 34.49957226454985,
+    "flip_specular": 0.05673615634441376,
+    "psnr_shaded": 33.8041478700446,
+    "flip": 0.05748827258745829,
+    "psnr_unseen_sky": 37.181324594576715,
+    "flip_unseen_sky": 0.049277760088443756,
+    "psnr_unseen_bright": 29.08610905216001,
+    "flip_unseen_bright": 0.08251302689313889,
+    "psnr_unseen_phong": 35.172352166732075,
+    "flip_unseen_phong": 0.05177577584981918,
+    "psnr_unseen": 33.813261937822936,
+    "flip_unseen": 0.06118885427713394
+   },
+   "info": {
+    "texel": {
+     "free_frac": 0.3625007629394531,
+     "flipped_frac_of_free": 0.005292684004823872
+    },
+    "shading": {
+     "free_frac": 0.3625007629394531,
+     "flipped_frac_of_free": 0.035205109263223025
+    }
+   },
+   "texel": {
+    "psnr_texel": 32.03711388565389,
+    "psnr_albedo": 32.91161680774442,
+    "psnr_normal": 31.92307025566821,
+    "psnr_arm": 31.40837627582837,
+    "psnr_shaded_overhead": 35.55191281590354,
+    "flip_overhead": 0.057370346039533615,
+    "psnr_shaded_grazing": 31.541401491340267,
+    "flip_grazing": 0.055941250175237656,
+    "psnr_shaded_specular": 34.605208794194816,
+    "flip_specular": 0.055406708270311356,
+    "psnr_shaded": 33.899507700479546,
+    "flip": 0.05623943482836088,
+    "psnr_unseen_sky": 37.275972775736015,
+    "flip_unseen_sky": 0.04826657101511955,
+    "psnr_unseen_bright": 29.174014379318795,
+    "flip_unseen_bright": 0.08078024536371231,
+    "psnr_unseen_phong": 35.233857855407635,
+    "flip_unseen_phong": 0.051115747541189194,
+    "psnr_unseen": 33.89461500348748,
+    "flip_unseen": 0.060054187973340355
+   },
+   "shading": {
+    "psnr_texel": 32.11976027895088,
+    "psnr_albedo": 33.04290671802385,
+    "psnr_normal": 32.0483823399531,
+    "psnr_arm": 31.419681757720323,
+    "psnr_shaded_overhead": 35.781897193090344,
+    "flip_overhead": 0.05467395484447479,
+    "psnr_shaded_grazing": 31.756343538926423,
+    "flip_grazing": 0.05272877216339111,
+    "psnr_shaded_specular": 34.8497145170913,
+    "flip_specular": 0.0524364598095417,
+    "psnr_shaded": 34.12931841636935,
+    "flip": 0.05327972893913587,
+    "psnr_unseen_sky": 37.45128279330935,
+    "flip_unseen_sky": 0.046377815306186676,
+    "psnr_unseen_bright": 29.39140964157582,
+    "flip_unseen_bright": 0.07669871300458908,
+    "psnr_unseen_phong": 35.41549072269539,
+    "flip_unseen_phong": 0.049513962119817734,
+    "psnr_unseen": 34.08606105252685,
+    "flip_unseen": 0.057530163476864495
+   },
+   "material": "castle_brick_07",
+   "fmt": "nvfp4",
+   "loss": "texel+4*shading",
+   "train_seed": 1,
+   "round_seed": 0
+  }
+ }
+}

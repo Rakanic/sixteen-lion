@@ -11,6 +11,11 @@ channels with one MLP call. Two ways to sample a grid (`filter`):
   the fractional position inside each grid's cell; the MLP learns the blend.
   With 16 channels, 4 texels = 64 values = 4 NVFP4 blocks = the K dimension
   and the 4 scale blocks of one FP4 block-scaled MMA.
+- "bilerp4": like concat4, but each tap is multiplied by its bilinear weight.
+  The FP4 MMA does this for free: the weight multiplies the texel's block
+  scale (the A scale is per pixel row and per texel), rounded to E4M3. With
+  the same layer-1 weights for all 4 taps this is exactly "bilinear".
+  "bilerp4_exact" skips the E4M3 rounding (ablation).
 
 Storage cost = latent values * bits/value (format) + MLP weights at fp16.
 """
@@ -20,7 +25,7 @@ import math
 import torch
 import torch.nn as nn
 
-from .quant import BITS_PER_VALUE, fake_quant, quantize
+from .quant import BITS_PER_VALUE, E2M1, E4M3, fake_quant, quantize, round_minifloat
 
 
 def neighbours4_wrap(grid, uv):
@@ -72,8 +77,8 @@ class NeuralTexture(nn.Module):
         texel. Only with filter="concat4".
         """
         super().__init__()
-        assert filter in ("bilinear", "concat4")
-        assert w1_fmt is None or filter == "concat4"
+        assert filter in ("bilinear", "concat4", "bilerp4", "bilerp4_exact")
+        assert w1_fmt is None or filter != "bilinear"
         self.filter = filter
         self.w1_fmt = w1_fmt
         H, W = res
@@ -83,9 +88,9 @@ class NeuralTexture(nn.Module):
         )
         self.fine_res = torch.tensor([self.grid_shapes[0][1], self.grid_shapes[0][0]], dtype=torch.float32)
         self.pe_freqs = pe_freqs
-        n_lat = sum(c for *_, c in self.grid_shapes) * (4 if filter == "concat4" else 1)
+        n_lat = sum(c for *_, c in self.grid_shapes) * (1 if filter == "bilinear" else 4)
         self.n_lat = n_lat
-        n_frac = 2 * len(self.grid_shapes) if filter == "concat4" else 0
+        n_frac = 0 if filter == "bilinear" else 2 * len(self.grid_shapes)
         dims = [n_lat + 4 * pe_freqs + n_frac] + [hidden] * layers + [out_channels]
         mods = []
         for i in range(len(dims) - 1):
@@ -115,6 +120,8 @@ class NeuralTexture(nn.Module):
             feats = [bilinear_wrap(g, uv) for g in latents] + [self.encode_pos(uv)]
         else:
             taps, fracs = zip(*[neighbours4_wrap(g, uv) for g in latents])
+            if self.filter.startswith("bilerp4"):
+                taps = [self.weight_taps(k, t, f, uv) for k, (t, f) in enumerate(zip(taps, fracs))]
             feats = list(taps) + [self.encode_pos(uv)] + list(fracs)
         x = torch.cat(feats, dim=-1)
         if self.w1_fmt is None:
@@ -122,6 +129,26 @@ class NeuralTexture(nn.Module):
         lin = self.mlp[0]
         w = torch.cat([fake_quant(lin.weight[:, : self.n_lat], self.w1_fmt), lin.weight[:, self.n_lat :]], dim=1)
         return self.mlp[1:](torch.nn.functional.linear(x, w, lin.bias))
+
+    @torch.no_grad()
+    def texel_scales(self, k):
+        """NVFP4 block scale of every texel of grid k (16 channels = one block), in units of the tensor scale."""
+        g = self.latents[k].detach()
+        gs = g.abs().amax().clamp(min=1e-12) / (E2M1.max * E4M3.max)
+        s = round_minifloat(g.abs().amax(-1) / E2M1.max / gs, E4M3)
+        return torch.where(s > 0, s, torch.ones_like(s))
+
+    def weight_taps(self, k, taps, frac, uv):
+        """bilerp4: scale each of the 4 taps by its bilinear weight. With NVFP4 latents the FP4 MMA
+        applies the weight through the texel's block scale, so (unless "_exact") the product
+        scale x weight is rounded to E4M3 as the kernel does."""
+        fx, fy = frac[:, :1], frac[:, 1:]
+        w = torch.cat([(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy], dim=-1)  # [N, 4]
+        if self.filter == "bilerp4" and self.fmt == "nvfp4":
+            s4, _ = neighbours4_wrap(self.texel_scales(k)[..., None], uv)
+            w = round_minifloat(s4 * w, E4M3) / s4
+        n = taps.shape[0]
+        return (taps.view(n, 4, -1) * w.detach()[..., None]).view(n, -1)
 
     @torch.no_grad()
     def decode_image(self, H, W, fmt=None, chunk=1 << 20):
