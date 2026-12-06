@@ -1,0 +1,21 @@
+# Final study: every latent format on every material, with the bilerp4 model (paper model D).
+# NVFP4 latents and NVFP4 layer-1 weights: the FP4-direct configuration (paper model D).
+name: final-nvfp4
+
+train:
+  steps: 20000
+  qat_start: 0.7
+  filter: bilerp4
+  w1_fmt: nvfp4
+
+grids:
+  m: [[4, 16], [8, 16]]
+
+losses:
+  shade4: {w_texel: 1.0, w_shading: 4.0}
+
+sweep:
+  material: [castle_brick_07, metal_plate, rough_wood, aerial_rocks_02, denim_fabric, rusty_metal_02]
+  grids: [m]
+  loss: [shade4]
+  fmt: [nvfp4]
