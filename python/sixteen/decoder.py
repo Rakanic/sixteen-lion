@@ -114,9 +114,14 @@ def _uniform(seed):
     return (_pcg(seed) >> 8).float() * (1.0 / 16777216.0)
 
 
-def stf_texels(uv, w, h, seed):
+def stf_texels(uv, w, h, seed, footprint=None):
+    """footprint: per-pixel box-filter width in texels (minification); jitter as in the kernel's make_taps."""
     x = uv[:, 0] * w - 0.5
     y = uv[:, 1] * h - 0.5
+    if footprint is not None:
+        m = footprint > 1
+        x = torch.where(m, x + (_uniform(seed ^ 0x85EBCA6B) - 0.5) * footprint, x)
+        y = torch.where(m, y + (_uniform(seed ^ 0xC2B2AE35) - 0.5) * footprint, y)
     x0, y0 = torch.floor(x), torch.floor(y)
     xi = x0.long() + (_uniform(seed) < (x - x0)).long()
     yi = y0.long() + (_uniform(seed ^ 0x9E3779B9) < (y - y0)).long()
@@ -363,7 +368,7 @@ class CudaDecoderV2:
         model.load_state_dict(ck["state"])
         return cls(model, (H, W), device)
 
-    def __call__(self, uv, frame=0, fp4=True, min_blocks=1, blocks=None, mode=None, prefetch=0, int8=None):
+    def __call__(self, uv, frame=0, fp4=True, min_blocks=1, blocks=None, mode=None, prefetch=0, int8=None, footprint=None):
         """mode: "fp16", "fp4" (needs a 1-term model), "fp4x2" (2-term);
         default: the FP4-direct mode matching the model if fp4 else "fp16"."""
         if mode is None:
@@ -375,18 +380,19 @@ class CudaDecoderV2:
                                 self.W, self.H, uv.contiguous(), int(frame), self.w1_fp4, self.w1_sf, self.w1_fp16,
                                 self.w1_pe, self.w23, self.bias, self.k_t, self.MODES[mode],
                                 blocks or self.blocks, self.bilerp, self.w23_i8, self.i8_cs, self.sa[0], self.sa[1],
-                                self.int8 if int8 is None else bool(int8))
+                                self.int8 if int8 is None else bool(int8),
+                                torch.empty(0, device=uv.device) if footprint is None else footprint.float().contiguous())
 
-    def stf_centers(self, uv, frame=0):
+    def stf_centers(self, uv, frame=0, footprint=None):
         """Texel centers picked by the kernel's output-space STF (bit-exact)."""
         s0, _ = pixel_seeds(uv.shape[0], frame, uv.device)
-        t = stf_texels(uv, self.W, self.H, s0)
+        t = stf_texels(uv, self.W, self.H, s0, footprint)
         return torch.stack([(t % self.W + 0.5) / self.W, (t // self.W + 0.5) / self.H], dim=-1)
 
     @torch.no_grad()
-    def reference(self, uv, frame=0):
+    def reference(self, uv, frame=0, footprint=None):
         """The PyTorch model (quantized latents and weights, fp32 math) at the same texel centers."""
-        return self.model(self.stf_centers(uv, frame), [g["deq"] for g in self.grids])
+        return self.model(self.stf_centers(uv, frame, footprint), [g["deq"] for g in self.grids])
 
 
 # ================================================================ any latent format (unpack path)

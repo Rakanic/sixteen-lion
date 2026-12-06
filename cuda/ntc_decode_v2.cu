@@ -93,10 +93,16 @@ struct Taps {
   float u, v;       // decoded texel center
 };
 
-__device__ __forceinline__ Taps make_taps(const Grid* g, float u, float v, int W, int H, uint32_t seed) {
+__device__ __forceinline__ Taps make_taps(const Grid* g, float u, float v, int W, int H, uint32_t seed, float fw = 0.f) {
   Taps T;
-  // output-space STF: one full-resolution texel, chosen with its bilinear weight
+  // output-space STF: one full-resolution texel, chosen with its bilinear weight. Per-pixel filtering for
+  // minification: with a footprint fw > 1 texel, the sample point is first jittered uniformly over the
+  // footprint (box filter of width fw); averaged over frames this converges to the box-filtered texture.
   float x = texel_coord(u, W), y = texel_coord(v, H);
+  if (fw > 1.f) {
+    x = __fadd_rn(x, __fmul_rn(__fadd_rn(uniform(seed ^ 0x85ebca6bu), -0.5f), fw));
+    y = __fadd_rn(y, __fmul_rn(__fadd_rn(uniform(seed ^ 0xc2b2ae35u), -0.5f), fw));
+  }
   float x0 = floorf(x), y0 = floorf(y);
   int tx = wrap((int)x0 + (uniform(seed) < x - x0 ? 1 : 0), W);
   int ty = wrap((int)y0 + (uniform(seed ^ 0x9e3779b9u) < y - y0 ? 1 : 0), H);
@@ -256,7 +262,7 @@ __device__ __forceinline__ uint32_t weighted_scale(uint8_t byte, const float* f,
 
 template <int MODE>
 __device__ __forceinline__ Fetch fetch(const Grid* grids, int base, int n_pix, int W, int H, uint32_t frame,
-                                       const float2* __restrict__ uv, int lane, bool bilerp) {
+                                       const float2* __restrict__ uv, int lane, bool bilerp, const float* __restrict__ fp) {
   const int gq = lane >> 2, tq = lane & 3;
   const float two_pi = 6.283185307f;
   Fetch F;
@@ -265,7 +271,7 @@ __device__ __forceinline__ Fetch fetch(const Grid* grids, int base, int n_pix, i
   for (int h = 0; h < 2; ++h) {
     int p = base + gq + 8 * h;
     float2 q = p < n_pix ? uv[p] : make_float2(0.f, 0.f);
-    T[h] = make_taps(grids, q.x, q.y, W, H, pcg(uint32_t(p) * 2654435761u ^ frame));
+    T[h] = make_taps(grids, q.x, q.y, W, H, pcg(uint32_t(p) * 2654435761u ^ frame), (fp && p < n_pix) ? fp[p] : 0.f);
   }
 #pragma unroll
   for (int k = 0; k < 2; ++k) {
@@ -408,7 +414,8 @@ __device__ __forceinline__ void compute(const Fetch& F, const Grid* grids, int b
 
 template <int MODE, bool I8>
 __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, int W, int H, const float2* __restrict__ uv, int n_pix,
-                                                 uint32_t frame, Weights wt, float* __restrict__ out) {
+                                                 uint32_t frame, Weights wt, float* __restrict__ out,
+                                                 const float* __restrict__ fp) {
   constexpr bool FP4 = MODE != MODE_F16;
   constexpr int TERMS = MODE == MODE_F4X2 ? 2 : 1;
   constexpr int W1_WORDS = FP4 ? (TERMS * 2 * N1 * 32) : (W1_FP16_FRAGS * 32);
@@ -436,16 +443,16 @@ __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, i
   int base = (blockIdx.x * (blockDim.x >> 5) + (threadIdx.x >> 5)) * 16;
   if (base >= n_pix) return;
 #if PREFETCH
-  Fetch cur = fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp);
+  Fetch cur = fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp, fp);
   for (; base < n_pix; base += stride) {
     Fetch nxt;
-    if (base + stride < n_pix) nxt = fetch<MODE>(grids, base + stride, n_pix, W, H, frame, uv, lane, wt.bilerp);  // warp-uniform
+    if (base + stride < n_pix) nxt = fetch<MODE>(grids, base + stride, n_pix, W, H, frame, uv, lane, wt.bilerp, fp);  // warp-uniform
     compute<MODE, I8>(cur, grids, base, n_pix, wt, s_w1, s_sf, s_pe, s_w23, s_bias, s_cs, out, lane);
     cur = nxt;
   }
 #else
   for (; base < n_pix; base += stride)
-    compute<MODE, I8>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp), grids, base, n_pix, wt, s_w1, s_sf,
+    compute<MODE, I8>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp, fp), grids, base, n_pix, wt, s_w1, s_sf,
                       s_pe, s_w23, s_bias, s_cs, out, lane);
 #endif
 }
@@ -470,7 +477,13 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
                      int64_t W, int64_t H, torch::Tensor uv, int64_t frame, torch::Tensor w1_fp4, torch::Tensor w1_sf,
                      torch::Tensor w1_fp16, torch::Tensor w1_pe, torch::Tensor w23,
                      torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp,
-                     torch::Tensor w23_i8, torch::Tensor i8_cs, double sa1, double sa2, bool int8) {
+                     torch::Tensor w23_i8, torch::Tensor i8_cs, double sa1, double sa2, bool int8, torch::Tensor footprint) {
+  // footprint: per-pixel filter width in full-resolution texels (float32 [N]), or an empty tensor (magnification only)
+  const float* fp = nullptr;
+  if (footprint.numel() > 0) {
+    TORCH_CHECK(footprint.is_cuda() && footprint.dtype() == torch::kFloat32 && footprint.numel() == uv.size(0), "footprint: float32 [N]");
+    fp = footprint.data_ptr<float>();
+  }
   const int terms = int(w1_fp4.numel() * w1_fp4.element_size() / (2 * N1 * 32 * 8));  // weight terms packed
   TORCH_CHECK(terms == 1 || terms == 2, "w1_fp4: 1 or 2 terms");
   TORCH_CHECK(mode != MODE_F4 || terms == 1, "mode fp4 needs 1-term weights");
@@ -489,8 +502,8 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
   auto q = reinterpret_cast<const float2*>(uv.data_ptr<float>());
   auto o = out.data_ptr<float>();
   const int bl = int(blocks);
-#define LAUNCH(M) (int8 ? decode_v2<M, true><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o) \
-                        : decode_v2<M, false><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o))
+#define LAUNCH(M) (int8 ? decode_v2<M, true><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o, fp) \
+                        : decode_v2<M, false><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o, fp))
   switch (mode) {
     case MODE_F16: LAUNCH(MODE_F16); break;
     case MODE_F4: LAUNCH(MODE_F4); break;

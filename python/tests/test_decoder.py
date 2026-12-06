@@ -141,3 +141,22 @@ def test_v2_int8_layers_match_reference(w1, filt):
         # an activation exactly at a rounding midpoint can round differently (fp32 order of operations):
         # one int8 step of one activation, so allow rare small outliers but require a tight median
         assert err.max().item() < 2e-2 and err.median().item() < 1e-4, (mode, err.max().item(), err.median().item())
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+def test_v2_footprint_filtering_matches_reference():
+    """Per-pixel footprint (minification): the kernel's jittered texel choice matches PyTorch bit for bit."""
+    from sixteen.decoder import CudaDecoderV2
+    from sixteen.model import NeuralTexture
+
+    torch.manual_seed(0)
+    m = NeuralTexture((2048, 2048), 9, filter="bilerp4", w1_fmt="nvfp4")
+    with torch.no_grad():
+        for g in m.latents:
+            g.normal_(0, 0.7)
+    dec = CudaDecoderV2(m, (2048, 2048))
+    uv = torch.rand(1 << 18, 2, device="cuda")
+    fp = torch.rand(uv.shape[0], device="cuda") * 16  # 0-16 texels, includes magnification (< 1)
+    ref = dec.reference(uv, 3, footprint=fp)
+    for mode in ("fp16", "fp4"):
+        assert (dec(uv, 3, mode=mode, footprint=fp) - ref).abs().max().item() < 1e-3, mode
