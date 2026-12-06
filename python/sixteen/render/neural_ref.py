@@ -49,7 +49,8 @@ def load_fit(ckpt, device="cuda"):
     cfg = ck["cfg"]
     res = {"1k": 1024, "2k": 2048, "4k": 4096}[cfg["res"]]
     model = NeuralTexture((res, res), 9, grids=[tuple(g) for g in ck["grids"]], hidden=cfg["hidden"],
-                          layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt"))
+                          layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt"),
+                          mlp_int8=cfg.get("mlp_int8", False))
     model.load_state_dict(ck["state"])
     model.fmt = ck["fmt"]  # decode with the stored format's rounding, as train.evaluate does
     model.scale_choice = [None] * len(model.latents) if cfg.get("scale_mode", "max") == "max" else ck["scale_choice"]

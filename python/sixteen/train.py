@@ -32,6 +32,7 @@ DEFAULTS = dict(
     layers=2,
     filter="bilinear",  # latent sampling: bilinear or concat4 (see sixteen.model)
     w1_fmt=None,  # QAT format of layer 1's latent weights (concat4 only), e.g. nvfp4
+    mlp_int8=False,  # layers 2-3 as INT8 (weights and activations), QAT with the latents
     w_texel=1.0,
     w_shading=0.0,
     seed=0,
@@ -56,7 +57,7 @@ def train(material, fmt, grids, out_dir=None, device="cuda", **kw):
     flat = ref.view(-1, C)
 
     model = NeuralTexture((H, W), C, grids=grids, hidden=cfg["hidden"], layers=cfg["layers"], filter=cfg["filter"],
-                         w1_fmt=cfg["w1_fmt"]).to(device)
+                         w1_fmt=cfg["w1_fmt"], mlp_int8=cfg["mlp_int8"]).to(device)
     opt = torch.optim.Adam(
         [
             {"params": model.latents.parameters(), "lr": cfg["lr_latent"]},

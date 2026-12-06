@@ -99,7 +99,7 @@ def load(run, device):
     mat = json.loads((pathlib.Path(run) / "metrics.json").read_text())["material"]
     ref = load_material(mat, cfg["res"]).permute(1, 2, 0).contiguous().to(device)
     H, W, C = ref.shape
-    model = NeuralTexture((H, W), C, grids=[tuple(g) for g in ck["grids"]], hidden=cfg["hidden"], layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt")).to(device)
+    model = NeuralTexture((H, W), C, grids=[tuple(g) for g in ck["grids"]], hidden=cfg["hidden"], layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt"), mlp_int8=cfg.get("mlp_int8", False)).to(device)
     model.load_state_dict(ck["state"])
     model.fmt = ck["fmt"]
     assert ck["fmt"] in ("mxfp4", "nvfp4") and all(c is None for c in ck["scale_choice"]), "needs a 4-bit scale_mode=max run"

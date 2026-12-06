@@ -117,3 +117,27 @@ def test_fmt_decoder_matches_reference(fmt, filt):
     uv = torch.rand(1 << 18, 2, device="cuda")
     ref = dec.reference(uv, 5)
     assert (dec(uv, 5) - ref).abs().max().item() < 2e-3, fmt
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+@pytest.mark.parametrize("w1,filt", [("nvfp4", "bilerp4"), ("nvfp4x2", "bilerp4"), ("nvfp4", "concat4")])
+def test_v2_int8_layers_match_reference(w1, filt):
+    """INT8 decoder: layers 2-3 as int8 MMAs (weights per neuron, activations per layer) match the QAT model."""
+    from sixteen.decoder import CudaDecoderV2
+    from sixteen.model import NeuralTexture
+
+    torch.manual_seed(0)
+    m = NeuralTexture((2048, 2048), 9, filter=filt, w1_fmt=w1, mlp_int8=True).cuda()
+    with torch.no_grad():
+        for g in m.latents:
+            g.normal_(0, 0.7)
+    m.fmt = "nvfp4"
+    m(torch.rand(1 << 16, 2, device="cuda"))  # sets the activation scales (training mode, grad enabled)
+    dec = CudaDecoderV2(m, (2048, 2048))
+    uv = torch.rand(1 << 18, 2, device="cuda")
+    ref = dec.reference(uv, 5)
+    for mode in ("fp16", "fp4x2" if w1 == "nvfp4x2" else "fp4"):
+        err = (dec(uv, 5, mode=mode) - ref).abs()
+        # an activation exactly at a rounding midpoint can round differently (fp32 order of operations):
+        # one int8 step of one activation, so allow rare small outliers but require a tight median
+        assert err.max().item() < 2e-2 and err.median().item() < 1e-4, (mode, err.max().item(), err.median().item())

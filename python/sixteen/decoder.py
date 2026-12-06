@@ -235,6 +235,33 @@ def frag_fp16(Wkn):
     return torch.stack(frags).contiguous().view(torch.int32).view(-1)
 
 
+def i8_perm(j, k):
+    """INT8 A fragment (m16n8k32) element k of K tile j -> previous layer's output neuron (see to_i8 in the kernel)."""
+    hi, k = divmod(k, 16)
+    t, i = divmod(k, 4)
+    return (4 * j + 2 * hi + i // 2) * 8 + t * 2 + i % 2
+
+
+def frag_i8(Wq, n_tiles):
+    """int8 weights [out (padded to n_tiles * 8), 64 in] -> B fragments (k tile, n tile, lane, 2 words) as int32."""
+    lane = torch.arange(32)
+    gq, tq = lane // 4, lane % 4
+    frags = []
+    for j in range(2):
+        for n in range(n_tiles):
+            regs = []
+            for half in range(2):
+                word = torch.zeros(32, dtype=torch.int64)
+                for i in range(4):
+                    k = half * 16 + tq * 4 + i
+                    src = torch.tensor([i8_perm(j, kk) for kk in k.tolist()])
+                    word |= (Wq[n * 8 + gq, src].long() & 0xFF) << (8 * i)
+                regs.append(word)
+            frags.append(torch.stack(regs, 1))
+    t = torch.stack(frags).reshape(-1)
+    return torch.where(t >= 2**31, t - 2**32, t).to(torch.int32)
+
+
 class CudaDecoderV2:
     """Decoder for concat4 models with NVFP4 layer-1 weights (train with filter="concat4", w1_fmt="nvfp4"
     or "nvfp4x2", two NVFP4 terms W ~ q(W) + q(W - q(W)), one FP4 MMA each)."""
@@ -245,8 +272,8 @@ class CudaDecoderV2:
         assert model.filter in ("concat4", "bilerp4") and model.w1_fmt in ("nvfp4", "nvfp4x2"), \
             "needs a concat4 or bilerp4 model with w1_fmt nvfp4[x2]"
         self.bilerp = model.filter == "bilerp4"
-        if self.bilerp:
-            model.fmt = "nvfp4"  # weight_taps rounds scale x weight to E4M3, as the kernel does
+        if self.bilerp or getattr(model, "mlp_int8", False):
+            model.fmt = "nvfp4"  # reference: E4M3 rounding of scale x weight (bilerp4) and the INT8 layers, as the kernel
         self.terms = 2 if model.w1_fmt == "nvfp4x2" else 1
         lin = [m for m in model.mlp if isinstance(m, torch.nn.Linear)]
         assert [l.in_features for l in lin] == [140, 64, 64] and [l.out_features for l in lin] == [64, 64, 9]
@@ -306,6 +333,23 @@ class CudaDecoderV2:
         b3[:9] = lin[2].bias.detach().float().cpu()
         self.bias = torch.cat([lin[0].bias.detach().float().cpu(), lin[1].bias.detach().float().cpu(), b3]).to(device)
         self.k_t = torch.tensor(self.k, dtype=torch.float32, device=device)
+        # INT8 decoder (mlp_int8 models): layers 2-3 as int8 MMAs, quantization as in NeuralTexture.forward
+        self.int8 = bool(getattr(model, "mlp_int8", False))
+        self.w23_i8 = torch.zeros(2, dtype=torch.int32, device=device)
+        self.i8_cs = torch.zeros(80, device=device)
+        self.sa = (1.0, 1.0)
+        if self.int8:
+            sa = model.act_scale.detach().float().clamp(min=1e-8).cpu()
+            Ws = [lin[1].weight.detach().float().cpu(), lin[2].weight.detach().float().cpu()]
+            ws = [w.abs().amax(1).clamp(min=1e-12) / 127 for w in Ws]
+            Wq = [torch.round(w / s[:, None]).clamp(-127, 127) for w, s in zip(Ws, ws)]
+            W3q = torch.zeros(16, 64)
+            W3q[:9] = Wq[1]
+            self.w23_i8 = torch.cat([frag_i8(Wq[0], 8), frag_i8(W3q, 2)]).to(device)
+            cs3 = torch.zeros(16)
+            cs3[:9] = sa[1] * ws[1]
+            self.i8_cs = torch.cat([sa[0] * ws[0], cs3]).float().to(device)
+            self.sa = (sa[0].item(), sa[1].item())
         self.blocks = torch.cuda.get_device_properties(device).multi_processor_count * 4
 
     @classmethod
@@ -314,11 +358,12 @@ class CudaDecoderV2:
         cfg = ck["cfg"]
         H = W = {"1k": 1024, "2k": 2048, "4k": 4096}[cfg["res"]]
         model = NeuralTexture((H, W), 9, grids=[tuple(g) for g in ck["grids"]], hidden=cfg["hidden"],
-                              layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt"))
+                              layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt"),
+                              mlp_int8=cfg.get("mlp_int8", False))
         model.load_state_dict(ck["state"])
         return cls(model, (H, W), device)
 
-    def __call__(self, uv, frame=0, fp4=True, min_blocks=1, blocks=None, mode=None, prefetch=0):
+    def __call__(self, uv, frame=0, fp4=True, min_blocks=1, blocks=None, mode=None, prefetch=0, int8=None):
         """mode: "fp16", "fp4" (needs a 1-term model), "fp4x2" (2-term);
         default: the FP4-direct mode matching the model if fp4 else "fp16"."""
         if mode is None:
@@ -329,7 +374,8 @@ class CudaDecoderV2:
                                 g1["codes"], g1["scales"], g1["gscale"], g1["w"], g1["h"],
                                 self.W, self.H, uv.contiguous(), int(frame), self.w1_fp4, self.w1_sf, self.w1_fp16,
                                 self.w1_pe, self.w23, self.bias, self.k_t, self.MODES[mode],
-                                blocks or self.blocks, self.bilerp)
+                                blocks or self.blocks, self.bilerp, self.w23_i8, self.i8_cs, self.sa[0], self.sa[1],
+                                self.int8 if int8 is None else bool(int8))
 
     def stf_centers(self, uv, frame=0):
         """Texel centers picked by the kernel's output-space STF (bit-exact)."""

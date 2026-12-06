@@ -68,7 +68,7 @@ def bilinear_wrap(grid, uv):
 
 class NeuralTexture(nn.Module):
     def __init__(self, res, out_channels, grids=((4, 16), (8, 16)), hidden=64, layers=2, pe_freqs=2, filter="bilinear",
-                 w1_fmt=None):
+                 w1_fmt=None, mlp_int8=False):
         """`grids` lists (downsample factor, channels) per latent grid; `res` is (H, W).
 
         `w1_fmt` fake-quantizes the first layer's latent weights (QAT), e.g.
@@ -98,6 +98,12 @@ class NeuralTexture(nn.Module):
             if i < len(dims) - 2:
                 mods.append(nn.ReLU())
         self.mlp = nn.Sequential(*mods)
+        # mlp_int8: layers after the first run as INT8 MMAs: weights int8 per output neuron, inputs
+        # (post-ReLU activations) uint7-in-int8 with one scale per layer (EMA of the max during
+        # training). Active with the latent quantization (QAT phase and evaluation).
+        self.mlp_int8 = mlp_int8
+        if mlp_int8:
+            self.register_buffer("act_scale", torch.zeros(max(layers, 1)))
         self.fmt = None  # latent format used in forward(); None = full precision
         self.scale_choice = [None] * len(self.latents)  # per-block scale choices (None = spec rule)
 
@@ -124,11 +130,27 @@ class NeuralTexture(nn.Module):
                 taps = [self.weight_taps(k, t, f, uv) for k, (t, f) in enumerate(zip(taps, fracs))]
             feats = list(taps) + [self.encode_pos(uv)] + list(fracs)
         x = torch.cat(feats, dim=-1)
-        if self.w1_fmt is None:
+        if self.w1_fmt is None and not (self.mlp_int8 and self.fmt is not None):
             return self.mlp(x)
         lin = self.mlp[0]
-        w = torch.cat([fake_quant(lin.weight[:, : self.n_lat], self.w1_fmt), lin.weight[:, self.n_lat :]], dim=1)
-        return self.mlp[1:](torch.nn.functional.linear(x, w, lin.bias))
+        w = lin.weight if self.w1_fmt is None else torch.cat(
+            [fake_quant(lin.weight[:, : self.n_lat], self.w1_fmt), lin.weight[:, self.n_lat :]], dim=1)
+        h = torch.nn.functional.linear(x, w, lin.bias)
+        if not (self.mlp_int8 and self.fmt is not None):
+            return self.mlp[1:](h)
+        lins = [m for m in self.mlp if isinstance(m, nn.Linear)][1:]
+        for i, l in enumerate(lins):
+            h = torch.relu(h)
+            if self.training and torch.is_grad_enabled():  # training steps only, not evaluation
+                with torch.no_grad():
+                    amax = h.detach().amax() / 127
+                    self.act_scale[i] = amax if self.act_scale[i] == 0 else 0.99 * self.act_scale[i] + 0.01 * amax
+            s = self.act_scale[i].clamp(min=1e-8)
+            h = h + (torch.round(h / s).clamp(0, 127) * s - h).detach()  # STE
+            ws = l.weight.abs().amax(1, keepdim=True).clamp(min=1e-12) / 127
+            wq = l.weight + (torch.round(l.weight / ws).clamp(-127, 127) * ws - l.weight).detach()
+            h = torch.nn.functional.linear(h, wq, l.bias)
+        return h
 
     @torch.no_grad()
     def texel_scales(self, k):
@@ -163,4 +185,7 @@ class NeuralTexture(nn.Module):
         fmt = self.fmt if fmt is None else fmt
         n_lat = sum(g.numel() for g in self.latents)
         n_w = sum(p.numel() for p in self.mlp.parameters())
-        return {"latent_bits": n_lat * BITS_PER_VALUE[fmt or "fp32"], "mlp_bits": n_w * 16.0}
+        # with mlp_int8, layers 2-3 weights are 8-bit (+ one fp32 scale per neuron); the rest fp16
+        n_w8 = sum(l.weight.numel() for l in [m for m in self.mlp if isinstance(m, nn.Linear)][1:]) if self.mlp_int8 else 0
+        n_s = sum(l.out_features for l in [m for m in self.mlp if isinstance(m, nn.Linear)][1:]) if self.mlp_int8 else 0
+        return {"latent_bits": n_lat * BITS_PER_VALUE[fmt or "fp32"], "mlp_bits": (n_w - n_w8) * 16.0 + n_w8 * 8.0 + n_s * 32.0}

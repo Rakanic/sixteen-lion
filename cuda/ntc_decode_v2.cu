@@ -56,7 +56,13 @@ struct Weights {
   const float* bias;        // [64 + 64 + 16]
   const float* k;           // FP4 paths: per-tensor scale per (grid, term), in MMA order
   int bilerp;               // 1: bilerp4 model, each texel's block scale x its bilinear weight (E4M3)
+  // INT8 decoder (layers 2-3 as m16n8k32 s8 MMAs): int8 B fragments [layer 2: 2 k x 8 n][layer 3: 2 k x 2 n][32],
+  // per-column output scale (activation scale x weight scale) [64 + 16], activation scales of the two inputs
+  const uint2* w23_i8;
+  const float* i8_cs;
+  float sa1, sa2;
 };
+constexpr int I8_FRAGS = 2 * N2 + 2 * N3;
 
 // layer-1 modes
 constexpr int MODE_F16 = 0;   // FP16-unpack
@@ -153,6 +159,49 @@ __device__ __forceinline__ __half2 texel_scale(const Grid& g, int texel) {
   __nv_fp8_e4m3 s8;
   s8.__x = g.scales[texel];
   return __float2half2_rn(float(s8) * g.gscale);
+}
+
+__device__ __forceinline__ void mma_s8(int* d, const uint32_t* a, uint2 b) {
+  asm volatile(
+      "mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 "
+      "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};\n"
+      : "+r"(d[0]), "+r"(d[1]), "+r"(d[2]), "+r"(d[3])
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b.x), "r"(b.y));
+}
+
+// ReLU + quantize 4 activations to [0, 127] with scale sa (round half to even, as torch.round) and pack
+__device__ __forceinline__ uint32_t q4(float a, float b, float c, float d, float sa) {
+  auto q = [sa](float x) { return uint32_t(min(127, max(0, __float2int_rn(__fdiv_rn(x, sa))))); };
+  return q(a) | (q(b) << 8) | (q(c) << 16) | (q(d) << 24);
+}
+
+// INT8 A fragments (m16n8k32) straight from the previous layer's accumulators, no shuffles: K tile j
+// takes N tiles 4j..4j+3; a0 = row gq of tiles 4j, 4j+1 (2 values each), a2 = tiles 4j+2, 4j+3,
+// a1/a3 = row gq + 8. The weights' input order is permuted to match (decoder.py, i8_perm).
+template <int NT>
+__device__ __forceinline__ void to_i8(const float (*acc)[4], uint32_t (*a)[4], float sa) {
+#pragma unroll
+  for (int j = 0; j < NT / 4; ++j) {
+    a[j][0] = q4(acc[4 * j][0], acc[4 * j][1], acc[4 * j + 1][0], acc[4 * j + 1][1], sa);
+    a[j][1] = q4(acc[4 * j][2], acc[4 * j][3], acc[4 * j + 1][2], acc[4 * j + 1][3], sa);
+    a[j][2] = q4(acc[4 * j + 2][0], acc[4 * j + 2][1], acc[4 * j + 3][0], acc[4 * j + 3][1], sa);
+    a[j][3] = q4(acc[4 * j + 2][2], acc[4 * j + 2][3], acc[4 * j + 3][2], acc[4 * j + 3][3], sa);
+  }
+}
+
+template <int K, int N>
+__device__ __forceinline__ void layer_i8(const uint32_t (*a)[4], const uint2* wfrag, const float* cs, const float* bias,
+                                         float (*acc)[4], int lane) {
+  const int tq = lane & 3;
+#pragma unroll
+  for (int n = 0; n < N; ++n) {
+    int d[4] = {0, 0, 0, 0};
+#pragma unroll
+    for (int k = 0; k < K; ++k) mma_s8(d, a[k], wfrag[(k * N + n) * 32 + lane]);
+    const int c0 = n * 8 + tq * 2, c1 = c0 + 1;
+    acc[n][0] = float(d[0]) * cs[c0] + bias[c0]; acc[n][1] = float(d[1]) * cs[c1] + bias[c1];
+    acc[n][2] = float(d[2]) * cs[c0] + bias[c0]; acc[n][3] = float(d[3]) * cs[c1] + bias[c1];
+  }
 }
 
 template <int N>
@@ -262,10 +311,11 @@ __device__ __forceinline__ __half2 scale_h2(uint32_t byte, float gscale) {
   return __float2half2_rn(float(s8) * gscale);
 }
 
-template <int MODE>
+template <int MODE, bool I8>
 __device__ __forceinline__ void compute(const Fetch& F, const Grid* grids, int base, int n_pix, const Weights& wt,
                                         const uint2* s_w1, const uint32_t* s_sf, const uint2* s_pe,
-                                        const uint2* s_w23, const float* s_bias, float* __restrict__ out, int lane) {
+                                        const uint2* s_w23, const float* s_bias, const float* s_cs, float* __restrict__ out,
+                                        int lane) {
   constexpr int TERMS = MODE == MODE_F4X2 ? 2 : 1;
   const int gq = lane >> 2, tq = lane & 3;
   float acc1[N1][4];
@@ -332,11 +382,19 @@ __device__ __forceinline__ void compute(const Fetch& F, const Grid* grids, int b
   }
 
   float acc2[N2][4], acc3[N3][4];
-  uint32_t a2[K2][4], a3[K3][4];
-  to_next<N1>(acc1, a2);
-  layer<K2, N2>(a2, s_w23, s_bias + 64, acc2, lane);
-  to_next<N2>(acc2, a3);
-  layer<K3, N3>(a3, s_w23 + K2 * N2 * 32, s_bias + 128, acc3, lane);
+  if constexpr (I8) {
+    uint32_t a2[2][4], a3[2][4];
+    to_i8<N1>(acc1, a2, wt.sa1);
+    layer_i8<2, N2>(a2, s_w23, s_cs, s_bias + 64, acc2, lane);
+    to_i8<N2>(acc2, a3, wt.sa2);
+    layer_i8<2, N3>(a3, s_w23 + 2 * N2 * 32, s_cs + 64, s_bias + 128, acc3, lane);
+  } else {
+    uint32_t a2[K2][4], a3[K3][4];
+    to_next<N1>(acc1, a2);
+    layer<K2, N2>(a2, s_w23, s_bias + 64, acc2, lane);
+    to_next<N2>(acc2, a3);
+    layer<K3, N3>(a3, s_w23 + K2 * N2 * 32, s_bias + 128, acc3, lane);
+  }
 
 #pragma unroll
   for (int n = 0; n < N3; ++n)
@@ -348,7 +406,7 @@ __device__ __forceinline__ void compute(const Fetch& F, const Grid* grids, int b
     }
 }
 
-template <int MODE>
+template <int MODE, bool I8>
 __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, int W, int H, const float2* __restrict__ uv, int n_pix,
                                                  uint32_t frame, Weights wt, float* __restrict__ out) {
   constexpr bool FP4 = MODE != MODE_F16;
@@ -359,13 +417,16 @@ __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, i
   __shared__ uint2 s_w1[W1_WORDS];
   __shared__ uint32_t s_sf[SF_WORDS];
   __shared__ uint2 s_pe[PE_FRAGS * 32];
-  __shared__ uint2 s_w23[L23_FRAGS * 32];
+  __shared__ uint2 s_w23[(I8 ? I8_FRAGS : L23_FRAGS) * 32];
   __shared__ float s_bias[144];
+  __shared__ float s_cs[I8 ? 80 : 1];
   for (int i = threadIdx.x; i < W1_WORDS; i += blockDim.x) s_w1[i] = FP4 ? wt.w1_fp4[i] : wt.w1_fp16[i];
   if (FP4)
     for (int i = threadIdx.x; i < SF_WORDS; i += blockDim.x) s_sf[i] = wt.w1_sf[(i >> 3) * 32 + (i & 7) * 4];
   for (int i = threadIdx.x; i < PE_FRAGS * 32; i += blockDim.x) s_pe[i] = wt.w1_pe[i];
-  for (int i = threadIdx.x; i < L23_FRAGS * 32; i += blockDim.x) s_w23[i] = wt.w23[i];
+  for (int i = threadIdx.x; i < (I8 ? I8_FRAGS : L23_FRAGS) * 32; i += blockDim.x) s_w23[i] = I8 ? wt.w23_i8[i] : wt.w23[i];
+  if (I8)
+    for (int i = threadIdx.x; i < 80; i += blockDim.x) s_cs[i] = wt.i8_cs[i];
   for (int i = threadIdx.x; i < 144; i += blockDim.x) s_bias[i] = wt.bias[i];
   __syncthreads();
 
@@ -379,13 +440,13 @@ __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, i
   for (; base < n_pix; base += stride) {
     Fetch nxt;
     if (base + stride < n_pix) nxt = fetch<MODE>(grids, base + stride, n_pix, W, H, frame, uv, lane, wt.bilerp);  // warp-uniform
-    compute<MODE>(cur, grids, base, n_pix, wt, s_w1, s_sf, s_pe, s_w23, s_bias, out, lane);
+    compute<MODE, I8>(cur, grids, base, n_pix, wt, s_w1, s_sf, s_pe, s_w23, s_bias, s_cs, out, lane);
     cur = nxt;
   }
 #else
   for (; base < n_pix; base += stride)
-    compute<MODE>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp), grids, base, n_pix, wt, s_w1, s_sf, s_pe,
-                  s_w23, s_bias, out, lane);
+    compute<MODE, I8>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp), grids, base, n_pix, wt, s_w1, s_sf,
+                      s_pe, s_w23, s_bias, s_cs, out, lane);
 #endif
 }
 
@@ -408,7 +469,8 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
                      torch::Tensor codes1, torch::Tensor scales1, double gscale1, int64_t w1, int64_t h1,
                      int64_t W, int64_t H, torch::Tensor uv, int64_t frame, torch::Tensor w1_fp4, torch::Tensor w1_sf,
                      torch::Tensor w1_fp16, torch::Tensor w1_pe, torch::Tensor w23,
-                     torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp) {
+                     torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp,
+                     torch::Tensor w23_i8, torch::Tensor i8_cs, double sa1, double sa2, bool int8) {
   const int terms = int(w1_fp4.numel() * w1_fp4.element_size() / (2 * N1 * 32 * 8));  // weight terms packed
   TORCH_CHECK(terms == 1 || terms == 2, "w1_fp4: 1 or 2 terms");
   TORCH_CHECK(mode != MODE_F4 || terms == 1, "mode fp4 needs 1-term weights");
@@ -418,18 +480,24 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
   Weights wt{ptr<uint2>(w1_fp4, terms * 2 * N1 * 32 * 8, "w1_fp4"), ptr<uint32_t>(w1_sf, terms * 2 * N1 * 32 * 4, "w1_sf"),
              ptr<uint2>(w1_fp16, W1_FP16_FRAGS * 32 * 8, "w1_fp16"), ptr<uint2>(w1_pe, PE_FRAGS * 32 * 8, "w1_pe"),
              ptr<uint2>(w23, L23_FRAGS * 32 * 8, "w23"), ptr<float>(bias, 144 * 4, "bias"),
-             k.data_ptr<float>(), int(bilerp)};
+             k.data_ptr<float>(), int(bilerp),
+             int8 ? ptr<uint2>(w23_i8, I8_FRAGS * 32 * 8, "w23_i8") : nullptr, int8 ? ptr<float>(i8_cs, 80 * 4, "i8_cs") : nullptr,
+             float(sa1), float(sa2)};
   int n = uv.size(0);
   auto out = torch::empty({n, OUT_CH}, uv.options());
   Grid a = make_grid(codes0, scales0, gscale0, w0, h0), b = make_grid(codes1, scales1, gscale1, w1, h1);
   auto q = reinterpret_cast<const float2*>(uv.data_ptr<float>());
   auto o = out.data_ptr<float>();
+  const int bl = int(blocks);
+#define LAUNCH(M) (int8 ? decode_v2<M, true><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o) \
+                        : decode_v2<M, false><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o))
   switch (mode) {
-    case MODE_F16: decode_v2<MODE_F16><<<int(blocks), 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o); break;
-    case MODE_F4: decode_v2<MODE_F4><<<int(blocks), 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o); break;
-    case MODE_F4X2: decode_v2<MODE_F4X2><<<int(blocks), 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o); break;
+    case MODE_F16: LAUNCH(MODE_F16); break;
+    case MODE_F4: LAUNCH(MODE_F4); break;
+    case MODE_F4X2: LAUNCH(MODE_F4X2); break;
     default: TORCH_CHECK(false, "mode: 0 fp16-unpack, 1 fp4, 2 fp4x2");
   }
+#undef LAUNCH
   C10_CUDA_KERNEL_LAUNCH_CHECK();
   return out;
 }
