@@ -1,0 +1,135 @@
+{
+ "_about": "final study, 6 materials, mid grid, texel + 4 x shading, seed 0; vs A = fp16 latents bilinear",
+ "rows": {
+  "bilerp4 fp16": {
+   "bpp_total": 20.05252456665039,
+   "mean_flip": 0.02644991584950023,
+   "mean_flip_vs_A_pct": -26.42150223259992,
+   "per_material_flip": {
+    "castle_brick_07": 0.02599746050933997,
+    "metal_plate": 0.02338726632297039,
+    "rough_wood": 0.02750120311975479,
+    "aerial_rocks_02": 0.0354070800046126,
+    "denim_fabric": 0.02708127722144127,
+    "rusty_metal_02": 0.01932520791888237
+   }
+  },
+  "bilerp4 int8": {
+   "bpp_total": 10.05252456665039,
+   "mean_flip": 0.0269232750352886,
+   "mean_flip_vs_A_pct": -25.110613146666363,
+   "per_material_flip": {
+    "castle_brick_07": 0.02656918205320835,
+    "metal_plate": 0.023667171597480774,
+    "rough_wood": 0.027950602894028027,
+    "aerial_rocks_02": 0.036002558966477714,
+    "denim_fabric": 0.027689779177308083,
+    "rusty_metal_02": 0.019660355523228645
+   }
+  },
+  "bilerp4 mxint8": {
+   "bpp_total": 10.36502456665039,
+   "mean_flip": 0.02659149147156212,
+   "mean_flip_vs_A_pct": -26.033364775537997,
+   "per_material_flip": {
+    "castle_brick_07": 0.02616629997889201,
+    "metal_plate": 0.023456628744800884,
+    "rough_wood": 0.02761462889611721,
+    "aerial_rocks_02": 0.0355848545829455,
+    "denim_fabric": 0.027322740604480106,
+    "rusty_metal_02": 0.019403796022137005
+   }
+  },
+  "bilerp4 mxfp8": {
+   "bpp_total": 10.36502456665039,
+   "mean_flip": 0.028631997915605705,
+   "mean_flip_vs_A_pct": -20.343567890996987,
+   "per_material_flip": {
+    "castle_brick_07": 0.02844843827188015,
+    "metal_plate": 0.024632167691985767,
+    "rough_wood": 0.029148335258165996,
+    "aerial_rocks_02": 0.037710235764582954,
+    "denim_fabric": 0.030966966102520626,
+    "rusty_metal_02": 0.020885844404498737
+   }
+  },
+  "bilerp4 mxfp6": {
+   "bpp_total": 7.865024566650391,
+   "mean_flip": 0.028562726970348094,
+   "mean_flip_vs_A_pct": -20.54234371961111,
+   "per_material_flip": {
+    "castle_brick_07": 0.028395215670267742,
+    "metal_plate": 0.024565398072203,
+    "rough_wood": 0.029102638984719913,
+    "aerial_rocks_02": 0.037638003627459206,
+    "denim_fabric": 0.03086757908264796,
+    "rusty_metal_02": 0.020807526384790737
+   }
+  },
+  "bilerp4 int4": {
+   "bpp_total": 5.052524566650391,
+   "mean_flip": 0.05412608716222975,
+   "mean_flip_vs_A_pct": 50.97328411070066,
+   "per_material_flip": {
+    "castle_brick_07": 0.058958347886800766,
+    "metal_plate": 0.045445854465166725,
+    "rough_wood": 0.056502544631560646,
+    "aerial_rocks_02": 0.06946907937526703,
+    "denim_fabric": 0.05322132011254629,
+    "rusty_metal_02": 0.04115937650203705
+   }
+  },
+  "bilerp4 mxfp4": {
+   "bpp_total": 5.365024566650391,
+   "mean_flip": 0.040712017152044505,
+   "mean_flip_vs_A_pct": 13.333431131046787,
+   "per_material_flip": {
+    "castle_brick_07": 0.04334907730420431,
+    "metal_plate": 0.033846922839681305,
+    "rough_wood": 0.04025952021280924,
+    "aerial_rocks_02": 0.05304277315735817,
+    "denim_fabric": 0.043837043146292366,
+    "rusty_metal_02": 0.029936766251921654
+   }
+  },
+  "bilerp4 nvfp4": {
+   "bpp_total": 5.677524566650391,
+   "mean_flip": 0.03808541958116823,
+   "mean_flip_vs_A_pct": 5.958443939053541,
+   "per_material_flip": {
+    "castle_brick_07": 0.04048953950405121,
+    "metal_plate": 0.03163199685513973,
+    "rough_wood": 0.037730731070041656,
+    "aerial_rocks_02": 0.04974925766388575,
+    "denim_fabric": 0.04123942429820696,
+    "rusty_metal_02": 0.02767156809568405
+   }
+  },
+  "bilerp4 nvfp4 + FP4 W1 (D)": {
+   "bpp_total": 5.677524566650391,
+   "mean_flip": 0.03994019619292683,
+   "mean_flip_vs_A_pct": 11.44750202477175,
+   "per_material_flip": {
+    "castle_brick_07": 0.04298875108361244,
+    "metal_plate": 0.035396347443262734,
+    "rough_wood": 0.038993307699759804,
+    "aerial_rocks_02": 0.052145679791768394,
+    "denim_fabric": 0.040089499205350876,
+    "rusty_metal_02": 0.030027591933806736
+   }
+  },
+  "D + int8 decoder": {
+   "bpp_total": 5.669170379638672,
+   "mean_flip": 0.041858049006097846,
+   "mean_flip_vs_A_pct": 16.615645630180488,
+   "per_material_flip": {
+    "castle_brick_07": 0.04381513223052025,
+    "metal_plate": 0.034626939023534455,
+    "rough_wood": 0.041382983326911926,
+    "aerial_rocks_02": 0.055813310046990715,
+    "denim_fabric": 0.0432377594212691,
+    "rusty_metal_02": 0.032272169987360634
+   }
+  }
+ }
+}
