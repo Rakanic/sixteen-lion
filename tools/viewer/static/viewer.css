@@ -29,3 +29,7 @@ html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 13px/
 #status.ready { display: block; background: #283; }
 #status.error { display: block; background: #a22; }
 #status.info { display: block; background: #333; }
+
+#flipbar { white-space: nowrap; }
+#flipbar .bar { display: inline-block; width: 160px; height: 10px; vertical-align: middle; border: 1px solid #888;
+  background: linear-gradient(to right, #000004, #1d1147, #51127c, #832681, #b73779, #e75263, #fc8961, #fec488, #fcfdbf); }
