@@ -264,7 +264,7 @@ def test_duplicate_scene_materials_share_one_decoder(rig, tmp_path, kind):
 def fit_for(kind):
     if kind == "neural-v1":
         return "bistro-pilot"
-    if kind == "neural-v2-int8mlp":
+    if kind in ("neural-v2-int8mlp", "neural-v2-int8mlp-lod"):
         return "smoke-int8mlp"
     return "smoke-bilerp4" if has_fits("smoke-bilerp4") else "bistro-v2"
 
@@ -285,7 +285,7 @@ def test_every_kind_builds_and_samples(rig, kind):
     assert tex.shape == (len(rig["px"]["uv"]), 9) and torch.isfinite(tex).all() and tex.min() >= 0 and tex.max() <= 1
     assert alpha is None or alpha.shape == (len(tex),)
     ms = src.decode_ms
-    assert isinstance(ms, float) and (ms > 0 if kind not in ("original", "original-stf", "neural-ref") else ms == 0.0)
+    assert isinstance(ms, float) and (ms > 0 if kind not in ("original", "original-stf", "original-lod", "neural-ref") else ms == 0.0)
 
 
 @needs("bistro-v2")
@@ -295,4 +295,4 @@ def test_v1_refuses_concat4_fits(rig, tmp_path):
 
 
 def test_kinds_cover_every_unpack_format():
-    assert set(FMT_KINDS) == {f"neural-{f}" for f in FMT_IDS} and len(set(SOURCE_KINDS)) == len(SOURCE_KINDS) == 14
+    assert set(FMT_KINDS) == {f"neural-{f}" for f in FMT_IDS} and len(set(SOURCE_KINDS)) == len(SOURCE_KINDS) == 18
