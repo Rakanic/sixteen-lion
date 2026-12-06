@@ -42,19 +42,19 @@ Speaker assignment below is a guess from the commit history and the log's lanes 
 |---|---|---|---|
 | 0:00 to 0:10 | A, framing | `wipe_original_vs_v2.mp4`, title lower-third with all four names | "Textures dominate a scene's memory. We store them as four-bit learned latents and decode them on Blackwell's FP4 Tensor Cores. On the left, Bistro with its original textures; on the right, ours." |
 | 0:10 to 0:25 | B, compressor | `results/milestone/rd_flip.png`, one crop strip (`crops_castle_brick_07_m.jpg`) | "Our compressor trains latent grids and a small decoder with quantization-aware training, in nine formats. Block-scaled formats all land on one quality-versus-memory curve, so we added shading-aware training and rendering-aware rounding: seven to eight percent lower FLIP in all 48 models." |
-| 0:25 to 0:40 | C, decoder | `results/decoder/speedup.png`, a v1 vs v2 clip (`v1_vs_v2.mp4`, 6 s) | "Decoder version two feeds the stored FP4 codes and block scales straight into the block-scaled FP4 matrix instruction, no unpacking. It runs 1.2 times faster than the FP16 path and replaces version one's biased latent-space tap with output-space stochastic filtering." |
+| 0:25 to 0:40 | C, decoder | `results/decoder/speedup.png`, then 5 s of `results/renderer/demo-clean/demo_clean_strips.mp4` (original / one-term / two-term) | "The decoder feeds the stored FP4 codes and block scales straight into the block-scaled FP4 matrix instruction, with no unpacking, and filters after decoding. It is about 1.2 times faster than the FP16 path with one-term weights, or 1.1 times with two terms, which recover most of the quality." |
 | 0:40 to 0:52 | D, renderer / Bistro | Bistro wipe at the divider, then `crop.jpg` with the FLIP map | "We load Bistro, a million triangles, headless, and render ten fitted materials through the real decoder. FLIP after shading is 0.006 at half the memory of Bistro's block-compressed textures. Four-bit weights cost some quality; recovering it is next." |
 | 0:52 to 1:00 | A, plan | plan strip (slide 3) | "Next: every material, recovering the FP4 quality gap, idle-GPU timing against a BC baseline, and a recorded fly-through. Thanks." |
 
 Editing rules: no b-roll beyond what is listed; captions on every number; end card with the webpage URL and the starting-point credit line.
-If it runs over 60 seconds, cut the crop strip in B first, then the v1 clip in C.
+If it runs over 60 seconds, cut the crop strip in B first, then the strips clip in C.
 
 ### Clips to cut beforehand (assets already exist)
 
 - `results/renderer/neural-compare-v2/wipe_original_vs_v2.mp4`: use the first 10 s, and 5 s around the divider centre for D.
-- `v1_vs_v2.mp4`: 6 s on the floor, where v1's speckle is visible.
+- `demo_clean_strips.mp4`: 5 s, original / one-term / two-term in one continuous frame. Decoder v1 is not used in the milestone video.
 - Stills: `crop.jpg`, `flip.jpg`, `wipe_poster.jpg`; charts `results/milestone/rd_flip.png`, `results/decoder/speedup.png`.
-- Exports at 1920x1080, 30 fps. The renderer videos are 1280x720 (wipe) and 1920x540 (v1 vs v2), so letterbox rather than upscale.
+- Exports at 1920x1080, 30 fps. The clean renderer videos are 1920x1080 (wipe, strips); the FLIP and difference videos are 1920x720, so letterbox rather than upscale.
 
 ## Slides: 3
 
