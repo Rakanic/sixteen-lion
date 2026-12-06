@@ -1,0 +1,25 @@
+{
+ "run": "out/profile/castle_brick_07_mxfp4_shade4",
+ "definition": "|t - 0.5| < tol, t = position between neighbouring E2M1 points after block scaling",
+ "near_boundary_before_qat_mxfp4_tol0.01": 0.01943035051226616,
+ "near_boundary_before_qat_mxfp4_tol0.02": 0.03879699856042862,
+ "near_boundary_before_qat_mxfp4_tol0.05": 0.09712962806224823,
+ "near_boundary_before_qat_nvfp4_tol0.01": 0.01868610456585884,
+ "near_boundary_before_qat_nvfp4_tol0.02": 0.03732280805706978,
+ "near_boundary_before_qat_nvfp4_tol0.05": 0.09338226169347763,
+ "near_boundary_after_qat_mxfp4_tol0.01": 0.28458482027053833,
+ "near_boundary_after_qat_mxfp4_tol0.02": 0.33108100295066833,
+ "near_boundary_after_qat_mxfp4_tol0.05": 0.4136459231376648,
+ "near_boundary_after_qat_nvfp4_tol0.01": 0.019634628668427467,
+ "near_boundary_after_qat_nvfp4_tol0.02": 0.03525867313146591,
+ "near_boundary_after_qat_nvfp4_tol0.05": 0.0794534683227539,
+ "sensitivity_percentiles_1_10_50_90_99": [
+  3.1835523285487013e-13,
+  1.0358869035990982e-12,
+  6.1711540825376554e-12,
+  3.642108559187563e-11,
+  1.402604704603405e-10
+ ],
+ "sensitivity_decades_p1_to_p99": 2.644023298446629,
+ "sensitivity_decades_p10_to_p90": 1.5460405440795586
+}

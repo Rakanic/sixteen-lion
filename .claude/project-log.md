@@ -233,7 +233,7 @@ flowchart LR
 | FLIP, mid grid, MXFP4 vs fp32 (texel loss, 3 mat.) | 0.062 vs 0.046 |
 | FLIP gain from shading loss, fp32 / MXFP4 | −23.1 % / −15.4 % |
 | MX blocks with clipped max (castle_brick_07) | 27 % |
-| latents within 1 % of a rounding boundary, before / after QAT | 4.4 % / 32 % |
+| latents within 2 % of a grid step from a rounding midpoint, before / after QAT (recomputed 2026-12-05, `results/profile/boundary.json`) | 3.9 % / 33 % |
 | bits per 4-bit code, measured entropy | 3.83 |
 
 #### Open

@@ -53,4 +53,4 @@ is still open. Do not state C1 as achieved or as novel until both are done.
   first 18 of 48 robustness models (preliminary). It is AdaRound with a rendering loss.
 - Negative result: choosing block scales by error during training is worse than the spec
   rule in 12 of 12 cases.
-- Latent profile: after QAT, 31–33 % of latents sit within 1 % of a rounding boundary.
+- Latent profile: after QAT, 33 % of latents sit within 2 % of a grid step from a rounding midpoint (3.9 % before; `results/profile/boundary.json`).

@@ -37,8 +37,8 @@ appearance-driven work), so it is a **baseline, not our contribution**.
 **Answer.**
 - bell-shaped, std ≈ 0.7; channels have similar ranges
 - 9 % round to 0; 27 % of 32-value blocks clip their largest value
-- loss sensitivity spans ~3 orders of magnitude, top 10 % of values carry 54 %, and it is unrelated to magnitude (r = 0.04)
-- after QAT, **31–33 % of values sit within 1 % of a rounding boundary** (4.4 % before QAT): their final rounding is close to random
+- loss sensitivity spans 2.6 decades from the 1st to the 99th percentile (1.5 from the 10th to the 90th), top 10 % of values carry 54 %, and it is unrelated to magnitude (r = 0.04) (`profile/boundary.json`, `profile/profile_summary.json`)
+- after QAT, **33 % of values sit within 2 % of a grid step from a rounding midpoint** (3.9 % before QAT; 28 % vs 1.9 % for a 1 % window); MXFP4 model and grid, `profile/boundary.json` (`tools/profile_boundary.py`): their final rounding is close to random
 - grouped codes would not compress further: measured entropy 3.8 bits per 4-bit value
 
 **Meaning.** Rules that look only at values (max-abs, MSE) cannot see what
@@ -48,7 +48,7 @@ the clearest thing to fix.
 ## 5. Choose block scales by rendered error? → `scale-select/`
 
 **Question.** Per-block scale by the spec rule vs MSE-optimal vs sensitivity-weighted, re-chosen during QAT.
-**Answer.** No. Both alternatives are worse than the spec rule in all 12 cases (FLIP +0.7 to +4.8 %).
+**Answer.** No. Both alternatives are worse than the spec rule in all 12 cases: MSE-optimal FLIP +0.4 to +5.3 % (mean +1.6 %), sensitivity-weighted +0.5 to +7.3 % (mean +3.0 %) (`scale-select/results.csv`, paired by material, format and training loss).
 **Meaning.** Negative result. Changing scales during training destabilizes
 the decoder; keep the spec rule.
 
