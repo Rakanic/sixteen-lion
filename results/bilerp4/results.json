@@ -1,0 +1,164 @@
+{
+ "_about": "bilerp4 (bilinear weights folded into the per-texel NVFP4 block scales, rounded to E4M3) with one-part NVFP4 layer-1 weights vs the bilinear model; NVFP4 latents, mid grid, texel + 4 x shading loss, 20k steps, seed 0 (castle also seed 1). Same storage (bpp_total 5.68 vs 5.65: the bilerp4 layer 1 is wider).",
+ "per_material": {
+  "castle_brick_07": {
+   "bilinear": {
+    "bpp_total": 5.653110504150391,
+    "psnr_texel": 32.561674526910814,
+    "psnr_shaded": 34.19858495194328,
+    "flip": 0.05536549662550291,
+    "psnr_unseen": 34.2545394836357,
+    "flip_unseen": 0.058573788652817406
+   },
+   "bilerp4_w1nvfp4": {
+    "bpp_total": 5.677524566650391,
+    "psnr_texel": 34.27907520203367,
+    "psnr_shaded": 36.34348713920776,
+    "flip": 0.04298875108361244,
+    "psnr_unseen": 36.21794791181045,
+    "flip_unseen": 0.045401678731044136
+   },
+   "flip_change_pct": -22.35461848307414,
+   "flip_unseen_change_pct": -22.488062023523703
+  },
+  "metal_plate": {
+   "bilinear": {
+    "bpp_total": 5.653110504150391,
+    "psnr_texel": 36.262382113793784,
+    "psnr_shaded": 36.60390423822812,
+    "flip": 0.04216696694493294,
+    "psnr_unseen": 37.87532439478961,
+    "flip_unseen": 0.04208167394002279
+   },
+   "bilerp4_w1nvfp4": {
+    "bpp_total": 5.677524566650391,
+    "psnr_texel": 37.62804890620704,
+    "psnr_shaded": 38.603230443847,
+    "flip": 0.035396347443262734,
+    "psnr_unseen": 39.951412316049954,
+    "flip_unseen": 0.03338210843503475
+   },
+   "flip_change_pct": -16.05669079901372,
+   "flip_unseen_change_pct": -20.673050025023144
+  },
+  "rough_wood": {
+   "bilinear": {
+    "bpp_total": 5.653110504150391,
+    "psnr_texel": 35.519341620456515,
+    "psnr_shaded": 35.00516748810213,
+    "flip": 0.052527591586112976,
+    "psnr_unseen": 35.48956711750102,
+    "flip_unseen": 0.05289017657438914
+   },
+   "bilerp4_w1nvfp4": {
+    "bpp_total": 5.677524566650391,
+    "psnr_texel": 37.840194259366314,
+    "psnr_shaded": 37.92357624798935,
+    "flip": 0.038993307699759804,
+    "psnr_unseen": 38.26672156930636,
+    "flip_unseen": 0.039675661673148475
+   },
+   "flip_change_pct": -25.766046905396877,
+   "flip_unseen_change_pct": -24.984819029020766
+  },
+  "aerial_rocks_02": {
+   "bilinear": {
+    "bpp_total": 5.653110504150391,
+    "psnr_texel": 30.536820549637188,
+    "psnr_shaded": 32.35680950911935,
+    "flip": 0.06609181314706802,
+    "psnr_unseen": 31.322760626286946,
+    "flip_unseen": 0.07050815845529239
+   },
+   "bilerp4_w1nvfp4": {
+    "bpp_total": 5.677524566650391,
+    "psnr_texel": 31.916862271443932,
+    "psnr_shaded": 33.87680583619255,
+    "flip": 0.052145679791768394,
+    "psnr_unseen": 32.87339573524422,
+    "flip_unseen": 0.056041004757086434
+   },
+   "flip_change_pct": -21.10115109758993,
+   "flip_unseen_change_pct": -20.518410940174036
+  },
+  "denim_fabric": {
+   "bilinear": {
+    "bpp_total": 5.653110504150391,
+    "psnr_texel": 31.911828613522538,
+    "psnr_shaded": 32.22218170135876,
+    "flip": 0.06128211443622907,
+    "psnr_unseen": 32.82644844800916,
+    "flip_unseen": 0.06172293176253637
+   },
+   "bilerp4_w1nvfp4": {
+    "bpp_total": 5.677524566650391,
+    "psnr_texel": 34.96996482089668,
+    "psnr_shaded": 36.33464924199362,
+    "flip": 0.040089499205350876,
+    "psnr_unseen": 37.034379205700006,
+    "flip_unseen": 0.040473965307076774
+   },
+   "flip_change_pct": -34.58205616082568,
+   "flip_unseen_change_pct": -34.426372579335194
+  },
+  "rusty_metal_02": {
+   "bilinear": {
+    "bpp_total": 5.653110504150391,
+    "psnr_texel": 36.65766854028923,
+    "psnr_shaded": 40.44674710495195,
+    "flip": 0.03641384467482567,
+    "psnr_unseen": 40.701258736038675,
+    "flip_unseen": 0.036641763523221016
+   },
+   "bilerp4_w1nvfp4": {
+    "bpp_total": 5.677524566650391,
+    "psnr_texel": 38.3552888466944,
+    "psnr_shaded": 42.85574163956485,
+    "flip": 0.030027591933806736,
+    "psnr_unseen": 42.83842452332818,
+    "flip_unseen": 0.030641655748089153
+   },
+   "flip_change_pct": -17.537979848181205,
+   "flip_unseen_change_pct": -16.375051848499076
+  }
+ },
+ "mean_flip_change_pct": -22.89975721568026,
+ "range_flip_change_pct": [
+  -34.58205616082568,
+  -16.05669079901372
+ ],
+ "castle_ablations": {
+  "bilerp4_w1nvfp4_seed1": {
+   "bpp_total": 5.677524566650391,
+   "psnr_texel": 34.267050463778446,
+   "psnr_shaded": 36.38348252671475,
+   "flip": 0.042978224654992424,
+   "psnr_unseen": 36.24334613305684,
+   "flip_unseen": 0.04637298360466957
+  },
+  "bilerp4_w1nvfp4x2": {
+   "bpp_total": 5.677524566650391,
+   "psnr_texel": 34.5199092110034,
+   "psnr_shaded": 36.77557210034928,
+   "flip": 0.040260697404543556,
+   "psnr_unseen": 36.57683108284713,
+   "flip_unseen": 0.04358914618690809
+  },
+  "bilerp4_float_w1": {
+   "bpp_total": 5.677524566650391,
+   "psnr_texel": 34.47316297865234,
+   "psnr_shaded": 36.71290881115345,
+   "flip": 0.04048953950405121,
+   "psnr_unseen": 36.54188113403021,
+   "flip_unseen": 0.043821096420288086
+  },
+  "bilerp4_exact_weights_w1nvfp4": {
+   "bpp_total": 5.677524566650391,
+   "psnr_texel": 34.29882179720157,
+   "psnr_shaded": 36.397422525489894,
+   "flip": 0.042318206280469894,
+   "psnr_unseen": 36.25413786270076,
+   "flip_unseen": 0.045690156519412994
+  }
+ }
+}

@@ -504,3 +504,47 @@ flowchart LR
 #### Open
 - [ ] Next: speed up two-term FP4 (remaining gap = 16 extra FP4 MMAs + weight smem reads per tile). Try (1) layer 2 as FP8 MMA (40 of ~64 MMA-equivalents per tile are FP16 layers 2-3; needs a QAT check), (2) second weight term on one grid only (needs a quality check)
 - [x] Bistro refit with `configs/bistro-v2x2.yaml` done (Loren, 2026-11-22, CUDA kernel, one view, one seed): scene FLIP on neural pixels +44 % (one-term) and +27 % (two-term) vs the bilinear model; the earlier +38 % came from a FLIP error-map bug (see `docs/renderer-spec.md` section 11). Two-term helps but does not close the gap; part of it is under-training (painted wood at 40000 steps: +44 % to +25 %)
+
+### 2026-12-05 · Bilinear weights ride in the FP4 block scales
+
+> Multiplying each texel's block scale by its bilinear weight lets the FP4 MMA blend the 4 neighbours for free. FLIP −23 % vs the bilinear model (6 materials), at FP4-direct speed.
+
+#### Before
+```mermaid
+flowchart LR
+  L["4 texels<br/>FP4 codes"] --> M1["FP4 MMA"]
+  S["texel scales"] --> M1
+  F["fractions"] --> PE["PE tile"]
+  M1 --> H["hidden 64"]
+  PE --> H
+```
+
+#### After
+```mermaid
+flowchart LR
+  L["4 texels<br/>FP4 codes"] --> M1["FP4 MMA"]
+  S["texel scales"] --> X{{"scale x bilinear weight<br/>round to E4M3"}}
+  F["fractions"] --> X
+  X --> M1
+  F --> PE["PE tile"]
+  M1 --> H["hidden 64"]
+  PE --> H
+```
+
+#### Decisions
+- **bilerp4 replaces concat4 as the FP4-direct model.** The A scale is per pixel row and per texel, so the bilinear weight costs a multiply and an E4M3 rounding per scale byte; with tied weights it is exactly the bilinear model.
+- **Rendering-aware rounding works on FP4-direct models** (castle, 2 seeds: one-part −12.5 %, two-part −7.3 %), but rounded concat4 still trails rounded bilinear (+6.3 %, +3.3 %); bilerp4 is what closes the gap.
+
+#### Results
+| castle_brick_07 unless noted | FLIP | vs bilinear |
+|---|---|---|
+| bilinear | 0.0559 | — |
+| concat4, one-part NVFP4 W1 | 0.0619 | +10.8 % |
+| bilerp4, one-part NVFP4 W1 (2 seeds) | 0.0430 | −23 % |
+| bilerp4, 6 materials, seed 0 | — | −16 to −35 % (mean −23 %) |
+| E4M3 rounding of scale × weight (vs exact) | 0.0430 vs 0.0423 | +1.7 % cost |
+
+#### Open
+- [ ] Bistro refit with `configs/bistro-bilerp4.yaml` (Loren has the data)
+- [ ] Idle-GPU timing of bilerp4 (busy-GPU interleaved: ~3 % slower than concat4 FP4, 1.16x over bilerp4 FP16-unpack)
+- [ ] Rendering-aware rounding on bilerp4 models (the tool drops the E4M3 rounding after hardening; fix first)
