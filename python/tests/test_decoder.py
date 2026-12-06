@@ -99,3 +99,21 @@ def test_v2_bilerp4_matches_reference(w1):
     ref = dec.reference(uv, 5)
     for mode in ("fp16", "fp4x2" if w1 == "nvfp4x2" else "fp4"):
         assert (dec(uv, 5, mode=mode) - ref).abs().max().item() < 1e-3, mode
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+@pytest.mark.parametrize("fmt", ["fp16", "mxint8", "mxfp8", "mxfp6", "mxfp4", "int8", "int4"])
+@pytest.mark.parametrize("filt", ["bilerp4", "concat4"])
+def test_fmt_decoder_matches_reference(fmt, filt):
+    from sixteen.decoder import CudaDecoderFmt
+    from sixteen.model import NeuralTexture
+
+    torch.manual_seed(0)
+    m = NeuralTexture((2048, 2048), 9, filter=filt)
+    with torch.no_grad():
+        for g in m.latents:
+            g.normal_(0, 0.7)
+    dec = CudaDecoderFmt(m, (2048, 2048), fmt)
+    uv = torch.rand(1 << 18, 2, device="cuda")
+    ref = dec.reference(uv, 5)
+    assert (dec(uv, 5) - ref).abs().max().item() < 2e-3, fmt

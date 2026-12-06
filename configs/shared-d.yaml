@@ -1,0 +1,14 @@
+# Shared decoder for model D (bilerp4, NVFP4 latents, FP4-direct NVFP4 layer-1 weights):
+# one MLP for all six materials; compare with per-material runs in configs/final-nvfp4.yaml.
+name: shared-d
+materials: [castle_brick_07, metal_plate, rough_wood, aerial_rocks_02, denim_fabric, rusty_metal_02]
+fmt: nvfp4
+grids: [[4, 16], [8, 16]]
+train:
+  steps: 20000
+  qat_start: 0.7
+  filter: bilerp4
+  w1_fmt: nvfp4
+loss:
+  w_texel: 1.0
+  w_shading: 4.0

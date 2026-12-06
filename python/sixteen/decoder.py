@@ -341,3 +341,140 @@ class CudaDecoderV2:
     def reference(self, uv, frame=0):
         """The PyTorch model (quantized latents and weights, fp32 math) at the same texel centers."""
         return self.model(self.stf_centers(uv, frame), [g["deq"] for g in self.grids])
+
+
+# ================================================================ any latent format (unpack path)
+
+FMT_IDS = {"fp16": 0, "mxint8": 1, "mxfp8": 2, "mxfp6": 3, "mxfp4": 4, "int8": 5, "int4": 6}
+
+
+@functools.lru_cache(maxsize=None)
+def _ext_fmt():
+    from torch.utils.cpp_extension import load
+
+    d = ROOT / "out" / "build" / "ntc_decode_fmt"
+    d.mkdir(parents=True, exist_ok=True)
+    return load(name="ntc_decode_fmt", sources=[str(ROOT / "cuda" / "ntc_decode_fmt.cu")], extra_cflags=["-O3", "-std=c++20"],
+                extra_cuda_cflags=["-O3", "-std=c++20", "-gencode=arch=compute_120a,code=sm_120a", "--use_fast_math"],
+                build_directory=str(d), verbose=False)
+
+
+def _minifloat_codes(v, fmt):
+    """Exact minifloat values -> sign-magnitude codes (E2M1: 4 bits, E2M3: 6 bits)."""
+    from .quant import E2M3
+
+    if fmt is E2M1:
+        mags = E2M1_MAG.to(v.device)
+        nbits = 3
+    else:
+        mags = torch.tensor([(m / 8 if e == 0 else 2.0 ** (e - 1) * (1 + m / 8)) for e in range(4) for m in range(8)], device=v.device)
+        nbits = 5
+    a = v.abs()
+    idx = (a[..., None] == mags).float().argmax(-1)
+    assert torch.equal(mags[idx], a), "values not on the format grid"
+    return idx | ((v < 0).long() << nbits)
+
+
+def pack_latents(g, fmt):
+    """Latent grid [h, w, 16] -> dict(codes uint8, scales uint8, ch float32, deq [h, w, 16]) in the stored layout."""
+    from .quant import E2M3, quantize
+
+    h, w, c = g.shape
+    dev = g.device
+    flat = g.reshape(-1, c).float()
+    scales = torch.zeros(1, dtype=torch.uint8, device=dev)
+    ch = torch.zeros(16, dtype=torch.float32, device=dev)
+    if fmt == "fp16":
+        hv = flat.half()
+        codes, deq = hv.view(torch.uint8).reshape(-1), hv.float()
+    elif fmt in ("int8", "int4"):
+        qmax = 127 if fmt == "int8" else 7
+        ch = flat.abs().amax(0).clamp(min=1e-12) / qmax
+        k = torch.round(flat / ch).clamp(-qmax, qmax).long()
+        deq = k * ch
+        if fmt == "int8":
+            codes = k.to(torch.int8).view(torch.uint8).reshape(-1)
+        else:
+            nib = k & 0xF
+            codes = (nib[:, 0::2] | (nib[:, 1::2] << 4)).to(torch.uint8).reshape(-1)
+    else:  # MX: blocks of 32 = two consecutive texels
+        b = flat.reshape(-1, 32)
+        elem = {"mxint8": "int8", "mxfp8": E4M3, "mxfp6": E2M3, "mxfp4": E2M1}[fmt]
+        amax = b.abs().amax(1, keepdim=True).clamp(min=2.0**-127)
+        shared = (torch.floor(torch.log2(amax)) - (0 if elem == "int8" else elem.emax)).clamp(-127, 127)
+        v = b / torch.exp2(shared)
+        scales = (shared + 127).to(torch.uint8).reshape(-1)
+        if elem == "int8":
+            k = torch.round(v * 64).clamp(-127, 127)
+            e, codes = k / 64, k.to(torch.int8).view(torch.uint8).reshape(-1)
+        else:
+            e = round_minifloat(v, elem)
+            if elem is E4M3:
+                codes = e.to(torch.float8_e4m3fn).view(torch.uint8).reshape(-1)
+            elif elem is E2M1:
+                k = _minifloat_codes(e, E2M1).reshape(-1, c)
+                codes = (k[:, 0::2] | (k[:, 1::2] << 4)).to(torch.uint8).reshape(-1)
+            else:  # E2M3, 6 bits packed little-endian, 12 bytes per texel
+                k = _minifloat_codes(e, E2M3).reshape(-1, c)
+                out = torch.zeros(k.shape[0], 12, dtype=torch.long, device=dev)
+                for i in range(c):
+                    bit = 6 * i
+                    out[:, bit // 8] |= (k[:, i] << (bit % 8)) & 0xFF
+                    if bit % 8 > 2:
+                        out[:, bit // 8 + 1] |= k[:, i] >> (8 - bit % 8)
+                codes = out.to(torch.uint8).reshape(-1)
+        deq = (e * torch.exp2(shared)).reshape(-1, c)
+    ref = quantize(flat, fmt) if fmt != "fp16" else flat.half().float()
+    assert torch.allclose(deq, ref, rtol=0, atol=1e-6 * max(1.0, ref.abs().max().item())), f"{fmt}: packing does not match the quantizer"
+    pad = (-codes.numel()) % 4  # 4-byte alignment for the kernel's wide loads (and slack for the 6-bit reader)
+    codes = torch.cat([codes, torch.zeros(pad + 4, dtype=torch.uint8, device=dev)])
+    return dict(codes=codes.contiguous(), scales=scales.contiguous(), ch=ch.float().contiguous(), w=w, h=h, deq=deq.view(h, w, c))
+
+
+class CudaDecoderFmt:
+    """concat4 / bilerp4 model, latents in any format (unpack path; NVFP4 runs in CudaDecoderV2)."""
+
+    def __init__(self, model: NeuralTexture, res, fmt, device="cuda"):
+        from .quant import fake_quant
+
+        assert model.filter in ("concat4", "bilerp4") and fmt in FMT_IDS
+        lin = [m for m in model.mlp if isinstance(m, torch.nn.Linear)]
+        assert [l.in_features for l in lin] == [140, 64, 64] and [l.out_features for l in lin] == [64, 64, 9]
+        self.model, self.fmt = model.to(device).eval(), fmt
+        self.H, self.W = res
+        self.grids = [pack_latents(g.detach().to(device), fmt) for g in model.latents]
+        W1 = lin[0].weight.detach().float().to(device)
+        W1lat = fake_quant(W1[:, :128], model.w1_fmt) if model.w1_fmt else W1[:, :128]
+        self.w1 = frag_fp16(W1lat.T.contiguous()).to(device)
+        pe = torch.zeros(16, 64)
+        pe[:12] = W1[:, 128:140].T.cpu()
+        self.pe = frag_fp16(pe).to(device)
+        W2, W3 = lin[1].weight.detach().float().T.cpu(), torch.zeros(64, 16)
+        W3[:, :9] = lin[2].weight.detach().float().T.cpu()
+        self.w23 = torch.cat([frag_fp16(W2), frag_fp16(W3)]).to(device)
+        b3 = torch.zeros(16)
+        b3[:9] = lin[2].bias.detach().float().cpu()
+        self.bias = torch.cat([lin[0].bias.detach().float().cpu(), lin[1].bias.detach().float().cpu(), b3]).to(device)
+        self.blocks = torch.cuda.get_device_properties(device).multi_processor_count * 4
+
+    def bytes(self):
+        return {"latents": sum(g["codes"].numel() - 4 + g["scales"].numel() for g in self.grids)}
+
+    def __call__(self, uv, frame=0, blocks=None):
+        a, b = self.grids
+        return _ext_fmt().decode(FMT_IDS[self.fmt], a["codes"], a["scales"], a["ch"], a["w"], a["h"],
+                                 b["codes"], b["scales"], b["ch"], b["w"], b["h"], self.W, self.H, uv.contiguous(), int(frame),
+                                 self.w1, self.pe, self.w23, self.bias, self.model.filter == "bilerp4", blocks or self.blocks)
+
+    def stf_centers(self, uv, frame=0):
+        s0, _ = pixel_seeds(uv.shape[0], frame, uv.device)
+        t = stf_texels(uv, self.W, self.H, s0)
+        return torch.stack([(t % self.W + 0.5) / self.W, (t // self.W + 0.5) / self.H], dim=-1)
+
+    @torch.no_grad()
+    def reference(self, uv, frame=0):
+        fmt_saved, self.model.fmt = self.model.fmt, None  # weight_taps: exact bilinear weights (no E4M3 step)
+        try:
+            return self.model(self.stf_centers(uv, frame), [g["deq"] for g in self.grids])
+        finally:
+            self.model.fmt = fmt_saved
