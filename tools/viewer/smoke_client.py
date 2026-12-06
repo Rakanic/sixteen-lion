@@ -38,6 +38,7 @@ class Smoke:
         self.state = {}
         self.failures = []
         self.gpu = None  # first gpu message with nvidia-smi data
+        self.unacked = 0
 
     async def read(self, timeout):
         msg = await asyncio.wait_for(self.conn.read_message(), timeout)
@@ -52,7 +53,7 @@ class Smoke:
         self.conn.write_message(json.dumps(dict(type="state", state=state)))
         return self.seq
 
-    async def frames(self, n, min_seq, timeout=300.0, want_kind=None, on_frame=None, expect_error=None):
+    async def frames(self, n, min_seq, timeout=300.0, want_kind=None, on_frame=None, expect_error=None, ack=True):
         """Collect n frames rendered from state >= min_seq. Returns (frames, error_text); error_text is set (and
         frames empty) if a status error mentioning `expect_error` arrives first."""
         got, t_end = [], time.monotonic() + timeout
@@ -63,7 +64,10 @@ class Smoke:
             msg = await self.read(left)
             if isinstance(msg, bytes):
                 st, self.pending = self.pending, None
-                self.conn.write_message(json.dumps(dict(type="ack")))
+                if ack:
+                    self.conn.write_message(json.dumps(dict(type="ack")))
+                else:
+                    self.unacked += 1
                 if st is None or st["seq"] < min_seq:
                     continue
                 if want_kind and st["sources"]["left"]["kind"] != want_kind:
@@ -116,14 +120,42 @@ def summarize(frames):
                 kib=mean(lambda s: s["bytes"]) / 1024, label=st[-1]["sources"]["left"]["label"])
 
 
+async def hello_of(url):
+    c = await websocket_connect(url, max_message_size=64 << 20)
+    while True:
+        m = await asyncio.wait_for(c.read_message(), 60)
+        if m is None:
+            raise ConnectionError("server closed the connection")
+        if isinstance(m, str) and json.loads(m)["type"] == "hello":
+            c.close()
+            return json.loads(m)
+
+
+async def token_check(port, token, url):
+    """A wrong token must be refused before the upgrade, and a state message sent on it must change nothing."""
+    before = (await hello_of(url))["state"]
+    probe = dict(seq=10**9, left="neural-ref", quality=7, ambient=1.77, split=not before["split"])
+    try:
+        bad = await websocket_connect(f"ws://127.0.0.1:{port}/ws?t=wrong-{token}")
+        bad.write_message(json.dumps(dict(type="state", state=probe)))  # what an attacker would do at once
+        await asyncio.sleep(1.0)
+        bad.close()
+        refused = False
+    except Exception as e:  # noqa: BLE001 (tornado raises HTTPClientError 403 for a refused upgrade)
+        refused = "403" in str(e)
+    after = (await hello_of(url))["state"]
+    changed = {k: (before[k], after[k]) for k in probe if before.get(k) != after.get(k)}
+    print(f"[wrong token] refused before upgrade: {refused}; state changed by it: {changed or 'nothing'}", flush=True)
+    if changed or not refused:
+        raise RuntimeError(f"wrong token not refused (refused={refused}, changed={changed})")
+
+
 async def run(a):
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     url = f"ws://127.0.0.1:{a.port}/ws?t={a.token}"
-    if a.token:  # a wrong token must be refused
-        bad = await websocket_connect(f"ws://127.0.0.1:{a.port}/ws?t=wrong-{a.token}")
-        if await asyncio.wait_for(bad.read_message(), 10) is not None or bad.close_code != 4001:
-            raise RuntimeError(f"connection with a wrong token was not refused (close code {bad.close_code})")
+    if a.token:
+        await token_check(a.port, a.token, url)
     conn = await websocket_connect(url, max_message_size=64 << 20)
     sm = Smoke(conn, out)
     hello = None
@@ -216,16 +248,39 @@ async def run(a):
         print(f"  {img.size}, encode {st['ms']['encode']:.1f} ms, {st['bytes'] / 1024:.0f} KiB", flush=True)
         s = sm.send(size="720p")
         await sm.frames(2, s, timeout=120)
-        # ---- unknown kind: must be an error message plus a reverted dropdown, and frames keep coming
-        print("[unknown kind]", flush=True)
-        before = sm.state.get("left")
-        s = sm.send(left="neural-bogus")
+        # ---- invalid values (unknown kind, NaN, wrong types): an error message, controls reverted, frames keep coming
+        print("[invalid values]", flush=True)
+        before = {k: sm.state.get(k) for k in ("left", "ambient", "quality", "taa")}
+        s = sm.send(left="neural-bogus", ambient=float("nan"), quality="pwned", taa="yes")
         frames, err = await sm.frames(1, s, timeout=120, expect_error="neural-bogus")
         if not err:
-            sm.failures.append("unknown kind: no error message")
+            sm.failures.append("invalid values: no error message")
         frames, _ = await sm.frames(2, s, timeout=120)
-        if sm.state.get("left") != before or frames[-1][0]["sources"]["left"]["kind"] != before:
-            sm.failures.append(f"unknown kind: left not reverted to {before} (state {sm.state.get('left')})")
+        now = {k: sm.state.get(k) for k in before}
+        if now != before or frames[-1][0]["sources"]["left"]["kind"] != before["left"]:
+            sm.failures.append(f"invalid values: not reverted ({before} -> {now})")
+        # ---- a frame skipped for a client with no free slot must reach it after its acks. A second client stops
+        # acking while this one keeps going; with freeze on nothing else renders, so only the held frame can arrive.
+        print("[held frame, second client]", flush=True)
+        s = sm.send(freeze=True)
+        await sm.frames(1, s, timeout=120)  # frozen: one frame per change
+        x = Smoke(await websocket_connect(url, max_message_size=64 << 20), out)
+        await x.frames(1, 0, timeout=60, ack=False)  # the frame its connect triggers
+        s = sm.send(ambient=0.31)
+        await sm.frames(1, s, timeout=120)
+        await x.frames(1, s, timeout=60, ack=False)  # now 2 unacked: x is full
+        s = sm.send(ambient=0.33)
+        await sm.frames(1, s, timeout=120)  # rendered for sm; held for x
+        for _ in range(x.unacked):
+            x.conn.write_message(json.dumps(dict(type="ack")))
+        try:
+            got, _ = await x.frames(1, s, timeout=15)
+            print(f"  held frame delivered after acks (seq {got[0][0]['seq']})", flush=True)
+        except TimeoutError:
+            sm.failures.append("held frame: a frame skipped while the client was full never arrived")
+        x.conn.close()
+        s = sm.send(freeze=False, ambient=0.3)
+        await sm.frames(2, s, timeout=120)
         # ---- nothing but sky (outside the model, looking up): empty pixel set must not crash
         print("[sky only]", flush=True)
         s = sm.send(pose=dict(eye=[0.0, 500.0, 0.0], yaw=0.0, pitch=1.4), teleport=teleports[0] + 1)
@@ -233,7 +288,7 @@ async def run(a):
         frames, _ = await sm.frames(2, s, timeout=120)
         sm.save("sky.jpg", frames[-1][1])
         # leave the server where a browser expects it: preset camera, default sources and settings
-        s = teleport(split=True, left="original", right=neural or "original", divider=0.5, taa=True)
+        s = teleport(split=True, left="original", right=neural or "original", divider=0.5, taa=True, freeze=False, ambient=0.3)
         await sm.frames(1, s, timeout=a.build_timeout)
         if sm.gpu is None:
             print("  (no gpu message with nvidia-smi data received; the poller runs every --gpu-poll seconds)")
@@ -263,7 +318,7 @@ def main():
     ap.add_argument("--kinds", default=None, help="comma-separated kinds (default: all the server lists)")
     ap.add_argument("--frames", type=int, default=30, help="frames per source")
     ap.add_argument("--build-timeout", type=float, default=300.0)
-    ap.add_argument("--out", default="/tmp/claude-201127/s/182864043150/scratchpad/viewer-smoke/")
+    ap.add_argument("--out", default="out/viewer-smoke")
     a = ap.parse_args()
     try:
         code = asyncio.run(run(a))

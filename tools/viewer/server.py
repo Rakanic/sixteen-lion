@@ -17,6 +17,7 @@ import argparse
 import asyncio
 import copy
 import getpass
+import hmac
 import io
 import json
 import math
@@ -81,10 +82,48 @@ def info_summary(kind, info):
                 fits=len(info.get("fits") or []), neural_bytes=num(b.get("neural")), bc_bytes=num(b.get("bc_top")))
 
 
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def validate_state(msg, presets):
+    """-> (clean fields, names of rejected fields). Unknown keys are ignored; out-of-range numbers are clamped."""
+    good, bad = {}, []
+    if not isinstance(msg, dict):
+        return good, ["state"]
+    clamp = lambda v, lo, hi: max(lo, min(hi, v))
+    checks = {
+        "seq": lambda v: int(v) if _num(v) and v >= 0 else None,
+        "teleport": lambda v: int(v) if _num(v) else None,
+        "left": lambda v: v if isinstance(v, str) and v in decoders.SOURCE_KINDS else None,
+        "right": lambda v: v if isinstance(v, str) and v in decoders.SOURCE_KINDS else None,
+        "preset": lambda v: v if isinstance(v, str) and v in presets else None,
+        "size": lambda v: v if isinstance(v, str) and v in SIZES else None,
+        "split": lambda v: v if isinstance(v, bool) else None,
+        "taa": lambda v: v if isinstance(v, bool) else None,
+        "freeze": lambda v: v if isinstance(v, bool) else None,
+        "divider": lambda v: clamp(float(v), 0.0, 1.0) if _num(v) else None,
+        "ambient": lambda v: clamp(float(v), 0.0, 2.0) if _num(v) else None,
+        "quality": lambda v: int(clamp(round(v), 1, 95)) if _num(v) else None,
+        "pose": lambda v: dict(eye=[clamp(float(x), -1e4, 1e4) for x in v["eye"]], yaw=float(v["yaw"]), pitch=clamp(float(v["pitch"]), -1.5, 1.5))
+        if isinstance(v, dict) and isinstance(v.get("eye"), list) and len(v["eye"]) == 3 and all(map(_num, v["eye"]))
+        and _num(v.get("yaw")) and _num(v.get("pitch")) else None,
+    }
+    for k, check in checks.items():
+        if k in msg:
+            v = check(msg[k])
+            if v is None:
+                bad.append(k)
+            else:
+                good[k] = v
+    return good, bad
+
+
 class Shared:
     """State shared between the IOLoop and the render thread; every field is guarded by `cond`."""
 
     def __init__(self, args, presets):
+        self.presets = presets
         self.cond = threading.Condition()
         first = next(iter(presets))
         self.state = dict(
@@ -97,13 +136,13 @@ class Shared:
         self.stop = False
 
     def update(self, msg):
-        allowed = ("seq", "pose", "preset", "teleport", "left", "right", "split", "divider", "taa", "ambient", "freeze", "size", "quality")
+        """Merge a client's partial state after validation. Returns the names of rejected fields (not stored)."""
+        good, bad = validate_state(msg, self.presets)
         with self.cond:
-            for k in allowed:
-                if k in msg:
-                    self.state[k] = msg[k]
+            self.state.update(good)
             self.dirty = True
             self.cond.notify_all()
+        return bad
 
     def want_frame(self):
         return any(c.inflight < MAX_INFLIGHT for c in self.clients)
@@ -305,15 +344,7 @@ class Server:
     @staticmethod
     def deliver(sh, stats, jpeg):
         for c in list(sh.clients):
-            with sh.cond:
-                if c.inflight >= MAX_INFLIGHT:
-                    continue  # latest frame wins: this client gets a newer one later
-                c.inflight += 1
-            c.send_json(stats)
-            try:
-                c.write_message(jpeg, binary=True)
-            except tornado.websocket.WebSocketClosedError:
-                pass
+            c.push(stats, jpeg)
 
     @staticmethod
     def set_gpu(sh, name, uuid):
@@ -352,13 +383,36 @@ class ViewerSocket(tornado.websocket.WebSocketHandler):
     def initialize(self, sh, token, hello):
         self.sh, self.token, self.hello = sh, token, hello
         self.inflight = 0
+        self.held = None  # newest frame skipped because the client had no room; sent on its next ack
+        self.authed = False
 
     def get_compression_options(self):
         return None  # JPEG does not compress further
 
+    async def get(self, *args, **kwargs):
+        # check the token before the WebSocket upgrade: a refused client never gets a connection
+        if self.token and not hmac.compare_digest(self.get_argument("t", ""), self.token):
+            raise tornado.web.HTTPError(403)
+        self.authed = True
+        await super().get(*args, **kwargs)
+
+    def push(self, stats, jpeg):
+        """Send a frame if the client has room, else hold it (latest wins) until the next ack. IOLoop only."""
+        with self.sh.cond:
+            if self.inflight >= MAX_INFLIGHT:
+                self.held = (stats, jpeg)
+                return
+            self.inflight += 1
+        self.held = None
+        self.send_json(stats)
+        try:
+            self.write_message(jpeg, binary=True)
+        except tornado.websocket.WebSocketClosedError:
+            pass
+
     def open(self):
-        if self.token and self.get_argument("t", "") != self.token:
-            self.close(4001, "bad token")
+        if not self.authed:
+            self.close()
             return
         self.set_nodelay(True)
         with self.sh.cond:
@@ -372,21 +426,33 @@ class ViewerSocket(tornado.websocket.WebSocketHandler):
         print(f"[viewer] client connected ({len(self.sh.clients)} total)", flush=True)
 
     def on_message(self, message):
-        if isinstance(message, bytes):
+        if not self.authed or isinstance(message, bytes):
             return
         try:
             msg = json.loads(message)
         except ValueError:
+            return
+        if not isinstance(msg, dict):
             return
         kind = msg.get("type")
         if kind == "ack":
             with self.sh.cond:
                 self.inflight = max(0, self.inflight - 1)
                 self.sh.cond.notify_all()
+            if self.held is not None:
+                self.push(*self.held)
         elif kind == "ping":
-            self.send_json(dict(type="pong", t=msg.get("t")))
+            t = msg.get("t")
+            self.send_json(dict(type="pong", t=t if _num(t) else None))
         elif kind == "state":
-            self.sh.update(msg.get("state", {}))
+            raw = msg.get("state", {})
+            bad = self.sh.update(raw)
+            if bad:  # tell this client, and put its controls back to the current values
+                shown = ", ".join(f"{k}={str(raw.get(k))[:40]!r}" for k in bad) if isinstance(raw, dict) else "state"
+                self.send_json(dict(type="status", level="error", text=f"ignored invalid setting(s): {shown}"))
+                with self.sh.cond:
+                    cur = {k: copy.deepcopy(self.sh.state[k]) for k in bad if k in self.sh.state}
+                self.send_json(dict(type="state", state=cur))
 
     def on_close(self):
         with self.sh.cond:
@@ -414,8 +480,8 @@ def main():
     ap.add_argument("--fit", default="out/bistro-v2", help="fit directory passed to build_source")
     ap.add_argument("--size", default="1280x720", choices=["1280x720", "1920x1080"])
     ap.add_argument("--quality", type=int, default=85, help="JPEG quality (also adjustable in the page)")
-    ap.add_argument("--left", default="original")
-    ap.add_argument("--right", default="neural-v2")
+    ap.add_argument("--left", default="original", choices=decoders.SOURCE_KINDS)
+    ap.add_argument("--right", default="neural-v2", choices=decoders.SOURCE_KINDS)
     ap.add_argument("--gpu", type=int, default=0, help="CUDA device index (after CUDA_VISIBLE_DEVICES)")
     ap.add_argument("--cache", type=int, default=4, help="built sources kept on the GPU (LRU)")
     ap.add_argument("--token", default=None, help="WebSocket access token (default: random; '' disables)")

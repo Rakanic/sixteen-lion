@@ -97,17 +97,21 @@ sources side by side live. For real timings, use the benchmark tools (`tools/ben
 The smoke test needs no browser:
 
     pixi run python tools/viewer/server.py --port 18765 --token test &
-    pixi run python tools/viewer/smoke_client.py --port 18765 --token test --out /tmp/viewer-smoke
+    pixi run python tools/viewer/smoke_client.py --port 18765 --token test --out out/viewer-smoke
 
 The smoke client connects like the browser and runs these steps:
 
-1. It renders every source kind in single mode while moving the camera.
-2. It checks split screen at 0.3 with `original | original-stf` and TAA off. The part left of the divider must
+1. With a token set, it connects with a wrong token and sends a state message. The connection must be refused
+   before the upgrade and the state must not change.
+2. It renders every source kind in single mode while moving the camera.
+3. It checks split screen at 0.3 with `original | original-stf` and TAA off. The part left of the divider must
    match a single-source `original` frame, which shows side order and divider position.
-3. It renders `original | <neural>` with TAA.
-4. It switches to 1080p.
-5. It sends an unknown kind, which must produce an error message and a reverted dropdown.
-6. It renders a view with nothing but sky.
+4. It renders `original | <neural>` with TAA.
+5. It switches to 1080p.
+6. It sends invalid values (an unknown kind, NaN, wrong types). They must be rejected with an error message and
+   the controls reverted.
+7. A second client stops acking while frozen. The frame the server held back for it must arrive after its acks.
+8. It renders a view with nothing but sky.
 
 It saves JPEGs and `smoke.json` into `--out` and prints per-source fps and stage ms. A kind that fails to build is
 listed as unavailable. The exit code is non-zero on any of these: timeouts, disconnects, unexpected errors, bad

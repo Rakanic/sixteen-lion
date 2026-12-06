@@ -28,12 +28,18 @@ function connect() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/ws?t=${encodeURIComponent(token)}`);
   ws.binaryType = "blob";
-  ws.onopen = () => { $("conn").textContent = "connected"; };
-  ws.onclose = (ev) => {
+  ws.onopen = () => { $("conn").textContent = "connected"; showStatus("connected", "ready", 1500); };
+  const sock = ws;
+  let retry = false;
+  const lost = () => {  // browsers fire error then close; some clients only error: reconnect once either way
+    if (retry || ws !== sock) return;
+    retry = true;
     $("conn").textContent = "disconnected";
-    showStatus(ev.code === 4001 ? "bad or missing token: open the URL printed by the server" : "disconnected, retrying…", "error", 0);
-    if (ev.code !== 4001) setTimeout(connect, 2000);
+    showStatus("disconnected, retrying… (if this persists: is the server up, and is the ?t= token from its console in the URL?)", "error", 0);
+    setTimeout(connect, 2000);
   };
+  ws.onclose = lost;
+  ws.onerror = lost;
   ws.onmessage = (ev) => (typeof ev.data === "string" ? onJson(JSON.parse(ev.data)) : onFrame(ev.data));
 }
 
@@ -63,7 +69,7 @@ function onFrame(blob) {
   const st = pendingStats;
   pendingStats = null;
   createImageBitmap(blob).then((bmp) => {
-    if (st && st.id < lastDrawn) { bmp.close(); return; }
+    if (st && st.id < lastDrawn) { bmp.close(); send({ type: "ack" }); return; }  // out of order: drop, but free the slot
     if (bmp.width !== frameW || bmp.height !== frameH) {
       frameW = bmp.width; frameH = bmp.height;
       canvas.width = frameW; canvas.height = frameH;
@@ -100,6 +106,8 @@ function initFromHello(msg) {
   hello = msg;
   state = msg.state;
   seq = lastSeqSeen = msg.state.seq || 0;  // the server's state outlives page reloads
+  lastDrawn = 0;                            // frame ids restart when the server restarts
+  pendingStats = null;
   sentAt.clear();
   fillSelect($("preset"), Object.keys(msg.cameras));
   fillSelect($("left"), msg.kinds);
@@ -205,6 +213,7 @@ $("divider").addEventListener("pointerdown", (e) => {
 $("divider").addEventListener("pointermove", (e) => {
   if (!draggingDivider) return;
   const r = canvas.getBoundingClientRect();
+  if (!(r.width > 0)) return;
   state.divider = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   layout();
   sendState({ divider: state.divider });
