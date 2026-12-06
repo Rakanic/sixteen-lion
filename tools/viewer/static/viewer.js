@@ -196,6 +196,13 @@ function fillSelect(sel, values, labels) {
   for (const v of values) sel.add(new Option(labels ? labels[v] || v : v, v));
 }
 
+function markUnavailable(sel, why) {
+  // sources the server cannot build from its fit directory: greyed out, reason in the tooltip
+  for (const o of sel.options) {
+    if (why && why[o.value]) { o.disabled = true; o.title = why[o.value]; o.text = o.value + " (unavailable)"; }
+  }
+}
+
 const VIEW_LABELS = { split: "Split", left: "Left only", right: "Right only", flip: "FLIP map (left vs right)" };
 
 function initFromHello(msg) {
@@ -210,6 +217,8 @@ function initFromHello(msg) {
   fillSelect($("preset"), Object.keys(msg.cameras));
   fillSelect($("left"), msg.kinds);
   fillSelect($("right"), msg.kinds);
+  markUnavailable($("left"), msg.unavailable);
+  markUnavailable($("right"), msg.unavailable);
   fillSelect($("size"), msg.sizes);
   fillSelect($("viewmode"), v2() ? msg.views : ["split", "left"], VIEW_LABELS);
   fillSelect($("scale"), v2() ? msg.scales.map(String) : ["1"]);

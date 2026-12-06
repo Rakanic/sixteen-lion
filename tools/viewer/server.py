@@ -273,6 +273,33 @@ def magma_lut():
 # ---------------------------------------------------------------- shared state, frame jobs
 
 
+
+def unavailable_kinds(fit_dir):
+    """{kind: reason} for source kinds that cannot build from `fit_dir`, judged from each fit's training config
+    (read with mmap, so this costs well under a second), so the page can grey them out instead of failing on switch."""
+    import glob
+
+    cfgs = []
+    for ck in sorted(glob.glob(str(pathlib.Path(fit_dir) / "bistro/*/m/shade4/nvfp4/model.pt"))):
+        try:
+            cfgs.append(torch.load(ck, weights_only=False, map_location="cpu", mmap=True)["cfg"])
+        except Exception:  # noqa: BLE001 (an unreadable checkpoint makes build_source report it; don't guess here)
+            pass
+    out = {}
+    neural = [k for k in decoders.SOURCE_KINDS if k.startswith("neural")]
+    if not cfgs:
+        return {k: f"no fits in {fit_dir}" for k in neural}
+    filters = {c.get("filter", "bilinear") for c in cfgs}
+    int8 = all(c.get("mlp_int8", False) for c in cfgs)
+    for k in neural:
+        if k == "neural-v1" and filters != {"bilinear"}:
+            out[k] = f"decoder v1 needs bilinear fits; {fit_dir} has {', '.join(sorted(filters))}"
+        elif k != "neural-ref" and k != "neural-v1" and not filters <= {"concat4", "bilerp4"}:
+            out[k] = f"needs concat4/bilerp4 fits; {fit_dir} has {', '.join(sorted(filters))}"
+        elif "int8mlp" in k and not int8:
+            out[k] = f"needs fits trained with mlp_int8 (configs/final-int8.yaml); {fit_dir} has none or only some"
+    return out
+
 class Shared:
     """State shared between the IOLoop and the render thread; every field is guarded by `cond`."""
 
@@ -1003,7 +1030,7 @@ def main():
     sh.state.update(left=args.left, right=args.right)
     hello = dict(type="hello", proto=PROTO, kinds=list(decoders.SOURCE_KINDS), cameras=preset_dict(presets), sizes=list(SIZES),
                  views=list(VIEWS), scales=list(SCALES), flip_maxes=list(FLIP_MAXES), scene=args.scene, fit=args.fit,
-                 max_inflight=args.inflight)
+                 max_inflight=args.inflight, unavailable=unavailable_kinds(args.fit))
 
     static = HERE / "static"
     app = tornado.web.Application([
