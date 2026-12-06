@@ -1,0 +1,214 @@
+{
+ "scene": "BistroInterior",
+ "camera": "entrance",
+ "size": [
+  1920,
+  1080
+ ],
+ "frames": 60,
+ "warmup": 10,
+ "fit": "out/bistro-v2",
+ "exact_seeds": false,
+ "gpu": {
+  "name": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "uuid": "GPU-a0087cfe-1564-aa7f-56db-2598a0c03c16",
+  "torch": "2.14.1",
+  "host": "bwrc-bwell"
+ },
+ "gpu_load_other_processes": {
+  "before": {
+   "util_mean": 95.8,
+   "util_max": 98.0,
+   "samples": 10,
+   "other_compute_apps": [
+    {
+     "pid": 2934146,
+     "used_mib": 13182.0
+    },
+    {
+     "pid": 2934147,
+     "used_mib": 12562.0
+    },
+    {
+     "pid": 3102770,
+     "used_mib": 10088.0
+    }
+   ]
+  },
+  "after": {
+   "util_mean": 29.6,
+   "util_max": 74.0,
+   "samples": 10,
+   "other_compute_apps": [
+    {
+     "pid": 2934146,
+     "used_mib": 13182.0
+    },
+    {
+     "pid": 2934147,
+     "used_mib": 12562.0
+    },
+    {
+     "pid": 3106501,
+     "used_mib": 1970.0
+    }
+   ]
+  },
+  "note": "nvidia-smi utilization.gpu of this GPU sampled while this process ran no kernels (before: before any GPU work; after: after the run)"
+ },
+ "busy_gpu": true,
+ "label": "busy-GPU numbers: the GPU was shared with other jobs during the run; absolute times are inflated and noisy, relative comparisons (sources interleaved per frame) are fairer",
+ "method": "per frame one shared jittered raster; per source (order rotated per frame) a synchronized stage pass (Renderer.render timing=True, then TAA) and an unsynchronized frame pass (raster+texture+shade+TAA, one sync); decode = CUDA events around the decoder launches inside texture; medians",
+ "median_ms": {
+  "original": {
+   "raster": 3.2651228830218315,
+   "texture": 11.57033396884799,
+   "shade": 4.256223328411579,
+   "taa": 7.4173216708004475,
+   "stage_sum": 35.0256753154099,
+   "decode": 0.0,
+   "frame": 29.726802837103605
+  },
+  "neural-v2": {
+   "raster": 3.2651228830218315,
+   "texture": 5.818930454552174,
+   "shade": 2.4116002023220062,
+   "taa": 6.175225134938955,
+   "stage_sum": 30.674468725919724,
+   "decode": 0.47494399920105934,
+   "frame": 22.78663357719779
+  },
+  "neural-mxfp8": {
+   "raster": 3.2651228830218315,
+   "texture": 7.092953659594059,
+   "shade": 2.3904512636363506,
+   "taa": 6.881850305944681,
+   "stage_sum": 24.719891604036093,
+   "decode": 0.5142239998094738,
+   "frame": 30.693224631249905
+  },
+  "neural-int8": {
+   "raster": 3.2651228830218315,
+   "texture": 7.380085997283459,
+   "shade": 4.31809714064002,
+   "taa": 7.749432232230902,
+   "stage_sum": 33.21090526878834,
+   "decode": 0.4788160063326359,
+   "frame": 22.675021551549435
+  }
+ },
+ "sources": {
+  "original": {
+   "label": "original textures (trilinear)",
+   "fits": [],
+   "requantized": [],
+   "bytes": {
+    "neural": 0.0,
+    "bc_top": 0,
+    "atlas_fp16": 3959599572
+   }
+  },
+  "neural-v2": {
+   "label": "neural-v2: CUDA decoder v2, NVFP4 latents, FP4-direct layer 1; 14 fits (out/bistro-v2), real-time",
+   "fits": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "requantized": [],
+   "bytes": {
+    "neural": 41673212.0,
+    "bc_top": 88083968
+   }
+  },
+  "neural-mxfp8": {
+   "label": "neural-mxfp8: unpack decoder, mxfp8 latents, requantized preview from NVFP4 fits (14 of 14) (out/bistro-v2), real-time",
+   "fits": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "requantized": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "bytes": {
+    "neural": 76079612.0,
+    "bc_top": 88083968
+   }
+  },
+  "neural-int8": {
+   "label": "neural-int8: unpack decoder, int8 latents, requantized preview from NVFP4 fits (14 of 14) (out/bistro-v2), real-time",
+   "fits": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "requantized": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "bytes": {
+    "neural": 73787672.0,
+    "bc_top": 88083968
+   }
+  }
+ }
+}
