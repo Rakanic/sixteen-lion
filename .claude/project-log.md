@@ -550,3 +550,42 @@ flowchart LR
 - [ ] Bistro refit with `configs/bistro-bilerp4.yaml` (Loren has the data)
 - [ ] Idle-GPU timing of bilerp4 (busy-GPU interleaved: ~3 % slower than concat4 FP4, 1.16x over bilerp4 FP16-unpack)
 - [ ] Rendering-aware rounding on bilerp4 models (the tool drops the E4M3 rounding after hardening; fix first)
+
+### 2026-12-05 · Final study; keep one decoder per material
+
+> Every format × 6 materials, BC baseline, decoders for all formats, per-pixel filtering, INT8 and shared decoders. Decision: one decoder per material (shared costs +37 % FLIP for 0.04 bpt).
+
+#### Before
+```mermaid
+flowchart LR
+  LAT[("latents<br/>NVFP4")] --> DEC["decoder v2<br/>FP4-direct"]
+  W[("MLP<br/>per material")] --> DEC
+```
+
+#### After
+```mermaid
+flowchart LR
+  LAT[("latents<br/>any format")] --> SEL{"format"}
+  SEL -- "NVFP4" --> DEC["decoder v2<br/>FP4-direct"]
+  SEL -- "MX / int / fp16" --> UNP["unpack decoder"]
+  FP["pixel footprint"] --> DEC
+  W[("MLP<br/>per material")] --> DEC
+  W --> UNP
+```
+
+#### Decisions
+- **One decoder per material.** A shared 64-wide MLP for 6 materials costs +37 % FLIP (+18 to +92 %) and saves only 0.04 bits per texel.
+- **Paper compares only D (NVFP4 bilerp4, FP4-direct) with A (fp16 bilinear).** D: +11 % FLIP at 3.5x less memory; BC at equal memory: +111 %.
+- **INT8 layers 2-3 kept as a negative result.** Exact, but slower: requantization ALU work outweighs the halved MMAs (kernel not Tensor-bound).
+
+#### Results
+| 6 materials, mean FLIP | bits per texel | FLIP | vs A |
+|---|---|---|---|
+| A: fp16 bilinear | 20.0 | 0.0358 | — |
+| D: NVFP4 bilerp4, FP4-direct | 5.7 | 0.0399 | +11 % |
+| BC1+BC5+BC1, equal memory | 5.7 | 0.0761 | +111 % |
+| BC, full resolution | 16.0 | 0.0351 | −2 % |
+
+#### Open
+- [ ] Idle-GPU decode time per format (`tools/bench_formats.py`)
+- [ ] Bistro: all visible materials, real-time render, split-screen demo (teammate)
