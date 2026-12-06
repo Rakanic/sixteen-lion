@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bistro training results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: engineering datasheet; results report for a compression study, exact and calm.
+   IDEA: a test report: the scene before/after with a wipe, then the tables that back it.
+   PICTURE: a reference-vs-neural wipe of the Bistro render, with the FLIP map one click away.
+   COLOUR and TYPE: cobalt title strip, white panels, pale cobalt zones; green better, red worse. Space Grotesk + Inter.
+   LAYOUT: strip, KPI row + wipe, original-ten table, coverage, per-material table, per-format training, method. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#10131c,#e8ebf5);--mut:light-dark(#5b6275,#9aa3ba);
+--zone:light-dark(#eef2ff,#121a33);--line:light-dark(#d9def0,#26304f);--co:#1240e0;--good:light-dark(#0b7a3b,#4fd18b);--bad:light-dark(#b42318,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,44px)}h2{font-size:26px;margin-bottom:10px}h3{font-size:18px;margin:18px 0 8px}
+.strip{background:var(--co);color:#fff;padding:clamp(22px,3vw,40px) max(5vw,16px)}.strip p{margin:10px 0 0;max-width:72ch;color:#dfe6ff}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px);max-width:1340px;margin:0 auto}.zone{background:var(--zone)}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--bg)}
+.kpi b{display:block;font:600 clamp(20px,2.4vw,28px)/1.15 "Space Grotesk",sans-serif;overflow-wrap:anywhere}.kpi span{color:var(--mut);font-size:14px}
+.note{color:var(--mut);font-size:14px;max-width:80ch}
+.wipe{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9;touch-action:none}
+.wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.wipe .top{clip-path:inset(0 0 0 var(--x,50%))}
+.wipe .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:#fff;box-shadow:0 0 0 1px #0006}
+.wipe .lab{position:absolute;bottom:8px;font-size:13px;background:#000a;color:#fff;padding:2px 8px;border-radius:4px}
+input[type=range]{width:100%;height:44px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}td.w{white-space:normal;text-align:left}
+th{font-weight:600;color:var(--mut);font-size:13px;vertical-align:bottom}
+th.s{cursor:pointer}th.s:hover{color:var(--ink)}
+tr.base td{background:var(--zone);font-weight:600}
+.g{color:var(--good)}.r{color:var(--bad)}.m{color:var(--mut)}
+.badge{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;background:var(--zone);color:var(--mut);margin-left:6px}
+.scroll{overflow-x:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.tabs button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.tabs button:focus-visible,input:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.bars{display:grid;gap:6px}.brow{display:grid;grid-template-columns:11em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:14px}
+.brow .t{height:14px;background:var(--line);border-radius:3px;overflow:hidden}.brow .t i{display:block;height:100%;background:var(--co)}
+.brow .t i.x{background:#d97706}.brow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.lead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.brow{grid-template-columns:8em minmax(0,1fr) 4.5em}}
+</style></head><body>
+<header class="strip"><h1 id="title">Bistro training results</h1><p id="sub"></p></header>
+
+<section class="band lead" id="top">
+<div><div class="kpis" id="kpis"></div><p class="note" id="kpinote"></p></div>
+<div><div class="tabs" id="vtabs" role="group" aria-label="View"></div>
+<div class="wipe" id="wipe"><img id="wa" alt="Original textures"><img id="wb" class="top" alt="Neural textures"><div class="bar"></div>
+<span class="lab" style="left:8px" id="la">original (BC)</span><span class="lab" style="right:8px" id="lb">neural, NVFP4</span></div>
+<label class="note" for="wx">Drag to compare</label><input type="range" id="wx" min="0" max="100" value="50">
+<p class="note" id="wipenote"></p></div>
+</section>
+
+<section class="band" id="ten"><h2>The original ten materials: bilerp4 now beats the bilinear model</h2>
+<p class="note">Entrance view, 32 frames, same taps and seeds as the original-texture reference; same materials, same latent bytes. Earlier concat4 fits for comparison.</p>
+<div class="scroll"><table id="tentab"></table></div><p class="note" id="tennote"></p></section>
+
+<section class="band zone" id="coverage"><h2>Coverage: what the 56 fits cover, and what is left out</h2>
+<div class="bars" id="covbars"></div><p class="note" id="covnote"></p>
+<h3>Excluded materials</h3><div class="scroll"><table id="extab"></table></div></section>
+
+<section class="band" id="flat"><h2>Every fitted material on its own (flat plane)</h2>
+<p class="note">Training's own evaluation: texel PSNR over the 9 channels, shaded PSNR and FLIP over four lit views of a plane. Click a column to sort.</p>
+<div class="scroll"><table id="flattab"></table></div></section>
+
+<section class="band zone" id="formats"><h2>Every format on every material</h2>
+<p class="note" id="fmtnote"></p>
+<div class="scroll"><table id="fmtsum"></table></div>
+<h3>Per material</h3><div class="tabs" id="ftabs" role="group" aria-label="Metric"></div>
+<div class="scroll"><table id="fmttab"></table></div></section>
+
+<section class="band" id="method"><h2>How this was measured</h2><div class="note" id="methodtxt"></div></section>
+
+<script>
+{
+const D=/*DATA*/null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(v,n=2)=>v==null||!isFinite(v)?'–':v.toFixed(n), pc=v=>v==null?'–':(v*100).toFixed(1)+'%';
+const S=D.summary, E=S.scene['all56-entrance'], B=S.scene['all56-bar'], C=S.coverage, T=S.original_ten_entrance;
+const MiB=b=>b/1048576, bil=T[0], bl4=T[T.length-1];
+document.getElementById('title').textContent=`All ${E.materials} eligible Bistro materials compressed to ${f(MiB(E.neural_bytes_total),0)} MiB, half of BC, at FLIP ${f(E.flip_neural_pixels,4)} on the entrance view`;
+document.getElementById('sub').textContent=`bilerp4 model, NVFP4 latents, FP4-direct decoder. On the original ten materials it is ${f(-bl4.vs_bilinear*100,0)}% better than the bilinear model in scene FLIP, where the earlier concat4 fits were ${f(T[1].vs_bilinear*100,0)}% worse.`;
+const K=[[`${f(MiB(E.neural_bytes_total),0)} MiB`,`neural, vs ${f(MiB(E.bc_bytes_top_level_total),0)} MiB BC top level (${f(E.neural_vs_bc_top_ratio)}× smaller)`],
+ [`${f(E.flip_neural_pixels,4)} / ${f(B.flip_neural_pixels,4)}`,'FLIP on neural pixels, entrance / bar'],
+ [`${pc(C.entrance.all56.share_of_frame)} / ${pc(C.bar.all56.share_of_frame)}`,'of the frame drawn from neural textures, entrance / bar'],
+ [`${f(E.psnr_neural_pixels,1)} / ${f(B.psnr_neural_pixels,1)} dB`,'PSNR on neural pixels, entrance / bar']];
+document.getElementById('kpis').innerHTML=K.map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+document.getElementById('kpinote').textContent=`${E.materials} of 70 distinct materials fitted (${D.distinct} distinct texture sets among them). The reference is the decoded BC data: there is no uncompressed Bistro, so this is error at fewer bytes, not a win over BC at equal bytes.`;
+// wipe
+const W=document.getElementById('wipe'),wx=document.getElementById('wx'),wa=document.getElementById('wa'),wb=document.getElementById('wb');
+const V=[['all56-entrance','Entrance','neural'],['all56-bar','Bar','neural'],['all56-entrance','Entrance FLIP map','flip'],['all56-bar','Bar FLIP map','flip']];
+const vt=document.getElementById('vtabs');vt.innerHTML=V.map((v,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(v[1])}</button>`).join('');
+const setx=x=>W.style.setProperty('--x',x+'%');
+const pick=i=>{const [view,name,kind]=V[i],im=D.imgs[view]||{};for(const b of vt.children)b.setAttribute('aria-pressed',b.dataset.i==i);
+ wa.src=im.reference||'';wb.src=im[kind]||'';document.getElementById('lb').textContent=kind==='flip'?'FLIP error (magma)':'neural, NVFP4';
+ const s=S.scene[view];document.getElementById('wipenote').textContent=`${name.replace(' FLIP map','')} view, 1920×1080, mean of 32 frames. FLIP on neural pixels ${f(s.flip_neural_pixels,4)}, whole frame ${f(s.flip_whole_frame,4)}; ${s.materials_with_pixels} of 56 fits have pixels in this view.`};
+vt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});pick(0);
+wx.addEventListener('input',()=>setx(wx.value));
+W.addEventListener('pointermove',e=>{if(e.buttons!==1)return;const r=W.getBoundingClientRect();const x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));wx.value=x;setx(x)});
+W.addEventListener('pointerdown',e=>{const r=W.getBoundingClientRect();const x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));wx.value=x;setx(x)});
+// original ten
+const rel=(v,lb=true)=>{if(v==null)return '<td class="m">–</td>';const d=v*100,c=Math.abs(d)<2?'m':((d<0)===lb?'g':'r');return `<td class="${c}">${d>=0?'+':''}${d.toFixed(0)}%</td>`};
+document.getElementById('tentab').innerHTML=`<thead><tr><th>model</th><th>FLIP, neural px</th><th>vs bilinear</th><th>FLIP, whole frame</th><th>flat-plane FLIP</th><th>vs bilinear</th><th>PSNR, neural px</th><th>neural MiB</th></tr></thead><tbody>`+
+ T.map((t,i)=>`<tr class="${i===T.length-1?'base':''}"><td>${esc(t.model)}</td><td>${f(t.flip_neural_pixels,4)}</td>${i?rel(t.vs_bilinear):'<td class="m">–</td>'}<td>${f(t.flip_whole_frame,4)}</td><td>${f(t.flip_flat_plane_mean,4)}</td>${i?rel(t.flat_vs_bilinear):'<td class="m">–</td>'}<td>${f(t.psnr_neural_pixels,1)} dB</td><td>${f(MiB(t.neural_bytes_total),1)}</td></tr>`).join('')+'</tbody>';
+const pm=S.original_ten_bilerp4_vs_bilinear_per_material;
+document.getElementById('tennote').textContent=`Per material, bilerp4 is better on ${pm.bilerp4_better.psnr_texel} of 10 in texel PSNR. The two training configs differ only in the filter and the layer-1 weight format. One training seed and one view: the percentage is not precise.`;
+// coverage bars
+const cv=[['entrance, all 56',C.entrance.all56.share_of_frame,''],['entrance, original 10',C.entrance.original_ten.share_of_frame,''],['entrance, excluded',C.entrance.excluded.share_of_frame,'x'],
+ ['bar, all 56',C.bar.all56.share_of_frame,''],['bar, original 10',C.bar.original_ten.share_of_frame,''],['bar, excluded',C.bar.excluded.share_of_frame,'x']];
+document.getElementById('covbars').innerHTML=cv.map(([n,v,x])=>`<div class="brow"><span>${esc(n)}</span><span class="t"><i class="${x}" style="width:${(v*100).toFixed(1)}%"></i></span><span>${pc(v)}</span></div>`).join('');
+document.getElementById('covnote').textContent=`Share of the 1920×1080 frame. A material needs all three maps, at least 1024² detail in albedo or normal, no real alpha and no emissive map (the 9-channel target holds neither opacity nor emission). Byte-identical texture sets among the 56: ${(D.identical||[]).map(g=>g.join(' = ')).join('; ')}.`;
+const ex=D.cov_materials.filter(m=>!m.eligible);
+document.getElementById('extab').innerHTML=`<thead><tr><th>material</th><th>why excluded</th><th>entrance px</th><th>bar px</th><th>texture KiB</th></tr></thead><tbody>`+
+ ex.sort((a,b)=>(b.pixels.entrance+b.pixels.bar)-(a.pixels.entrance+a.pixels.bar)).map(m=>`<tr><td>${esc(m.stem)}</td><td class="w">${esc(m.failed_rules.join('; '))}</td><td>${pc(m.pixels.entrance/2073600)}</td><td>${pc(m.pixels.bar/2073600)}</td><td>${f(m.tex_bytes_top/1024,0)}</td></tr>`).join('')+'</tbody>';
+// flat table, sortable
+const FL=D.flat.slice();const cols=[['material','material',0],['psnr_texel','texel PSNR dB',1],['psnr_shaded','shaded PSNR dB',1],['flip','FLIP',4],['pixel_share_entrance','entrance px',-1],['pixel_share_bar','bar px',-1],['train_s','train s',0]];
+let sk='pixel_share_entrance',sd=-1;
+const drawFlat=()=>{FL.sort((a,b)=>{const x=a[sk],y=b[sk];return (typeof x==='string'?x.localeCompare(y):(x-y))*sd});
+ document.getElementById('flattab').innerHTML=`<thead><tr>${cols.map(([k,n])=>`<th class="s" data-k="${k}">${esc(n)}${k===sk?(sd>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>`+
+ FL.map(r=>`<tr><td>${esc(r.material)}${r.original_ten?'<span class="badge">ten</span>':''}</td>`+cols.slice(1).map(([k,,n])=>`<td>${n<0?pc(r[k]):f(r[k],n)}</td>`).join('')+'</tr>').join('')+'</tbody>'};
+document.getElementById('flattab').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;if(k===sk)sd=-sd;else{sk=k;sd=k==='material'?1:-1}drawFlat()});drawFlat();
+// formats
+const FM=D.fmts,FD=D.fmt_done,mats=Object.keys(D.fmt).sort(),N=D.n_mats;
+const done=FM.filter(x=>x!=='nvfp4').reduce((s,x)=>s+FD[x],0);
+document.getElementById('fmtnote').textContent=`Flat-plane metrics from training, per format. NVFP4 is the headline fit (FP4-direct layer-1 weights); the other seven use the same model with layer-1 weights unquantized, as in the 6-material format study. Trained so far: ${done} of ${7*N} per-format fits${done<7*N?' (training resumes after the idle-GPU speed measurements; this table fills in as fits land)':''}. Medians over the materials each format has.`;
+const med=a=>{const s=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return s.length?s[s.length>>1]:null};
+const MS=[['psnr_texel','texel PSNR dB',1,false],['psnr_shaded','shaded PSNR dB',1,false],['flip','FLIP',4,true],['bpp_total','bits per texel',2,true]];
+const both=m=>D.fmt[m];
+document.getElementById('fmtsum').innerHTML=`<thead><tr><th>format</th><th>fits</th>${MS.map(x=>`<th>${esc(x[1])}</th>`).join('')}<th>FLIP vs nvfp4, same materials</th></tr></thead><tbody>`+
+ FM.map(x=>{const rows=mats.filter(m=>both(m)[x]);const same=rows.filter(m=>both(m).nvfp4);
+  const r=same.length&&x!=='nvfp4'?med(same.map(m=>both(m)[x].flip/both(m).nvfp4.flip-1)):null;
+  return `<tr class="${x==='nvfp4'?'base':''}"><td>${esc(x)}</td><td>${rows.length}/${N}</td>${MS.map(([k,,n])=>`<td>${f(med(rows.map(m=>both(m)[x][k])),n)}</td>`).join('')}${r==null?'<td class="m">–</td>':rel(r)}</tr>`}).join('')+'</tbody>';
+const ft=document.getElementById('ftabs');ft.innerHTML=MS.map(([k,n])=>`<button type="button" data-k="${k}" aria-pressed="false">${esc(n)}</button>`).join('');
+const showF=k=>{const [key,name,n,lb]=MS.find(m=>m[0]===k);for(const b of ft.children)b.setAttribute('aria-pressed',b.dataset.k===k);
+ document.getElementById('fmttab').innerHTML=`<thead><tr><th>material (${esc(name)})</th>${FM.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>`+
+ mats.map(m=>{const b=(both(m).nvfp4||{})[key];return `<tr><td>${esc(m)}</td>`+FM.map(x=>{const v=(both(m)[x]||{})[key];if(v==null)return '<td class="m">·</td>';
+  if(x==='nvfp4'||b==null)return `<td><b>${f(v,n)}</b></td>`;const d=key.startsWith('psnr')?(v-b):(v/b-1)*100;const better=key.startsWith('psnr')?d>0:d<0;
+  const c=Math.abs(key.startsWith('psnr')?d*20:d)<2?'':(better?'g':'r');return `<td class="${c}">${f(v,n)}</td>`}).join('')+'</tr>'}).join('')+'</tbody>'};
+ft.addEventListener('click',e=>{const b=e.target.closest('button');if(b)showF(b.dataset.k)});showF('flip');
+// method
+const P=S.protocol;
+document.getElementById('methodtxt').innerHTML=[`Scene: ${esc(P.scene)}, ${P.size.join('×')}, ${P.frames} frames, ambient ${P.ambient}. Cameras: entrance ${esc(P.cameras.entrance)}; bar ${esc(P.cameras.bar)}.`,
+ `Fits: ${esc(P.fits)}`,`Neural render: ${esc(P.neural)}`,`Reference: ${esc(P.reference)}`,`FLIP: ${esc(P.flip)}`,`Bytes: ${esc(P.bytes)}`,`Tool: ${esc(P.tool)}`,
+ 'Caveats: '+S.caveats.map(esc).join('; ')+'.'].map(s=>`<p>${s}</p>`).join('');
+}
+</script></body></html>
