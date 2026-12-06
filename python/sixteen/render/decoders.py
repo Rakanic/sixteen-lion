@@ -25,7 +25,37 @@ taps use the screen pixel index, matching AtlasSource "stf" exactly); the defaul
 pixels, which is the real-time path.
 
 info: dict(kind, fits=[...], requantized=[stems], bytes=dict(neural=..., bc_top=...), label=str)
+
+Details (beyond the contract):
+- info["fits"] is the list of fitted material stems served by the decoder (sorted). info["per_material"] has one
+  JSON-able dict per fit (stem, scene index, checkpoint, format, requantized, neural/bc_top bytes).
+- Unfitted materials use `base_mode` ("stf" by default, as neural_source; "trilinear" also works) on the original
+  atlas. The atlas is built once per renderer and cached on it (`renderer._decoders_atlas`).
+- Real-time path (default): pixels are binned by material once per sample (one stable argsort + one bincount,
+  one host sync); the atlas lookup runs only on unfitted pixels; each fitted material's decoder runs on its own
+  pixels, in raster order. Seeds then come from the index in that batch; `mix_frame(frame, material)` is passed
+  as the kernel's frame so materials stay decorrelated. Fitted pixels get alpha 1 (fits store no alpha; as
+  neural-ref). Exact path: the atlas runs on every pixel (fitted pixels keep the original alpha), then each
+  material decodes a full frame, exactly as MixedSourceV2.
+- decode_ms sums CUDA events around each decoder launch only (not the gathers / scatters); reading it waits
+  for the last launch, sample() itself adds no device sync beyond the binning.
+- INT8: neural-v2 / -fp16 run the decoder's default (INT8 layers 2-3 iff the fit was trained with mlp_int8, as
+  MixedSourceV2); neural-v2-int8mlp forces them and raises if a fit was not trained with mlp_int8. The unpack
+  path (neural-<fmt>) has no INT8 layers: on mlp_int8 fits it runs layers 2-3 in FP16 (as its reference()).
+- Requantized previews start from the NVFP4 fit's stored latent values (quantized_latents("nvfp4", hard=True)),
+  not the float parameters, then quantize those to <fmt>.
+- bytes["neural"]: latents + MLP weights of the fitted materials as stored. NVFP4 kinds (neural-ref, -v1, -v2*):
+  NeuralTexture.storage_bits(fmt), as tools/bistro_compare.py (latents 4.5 b/value; MLP fp16, int8 layers 2-3 for
+  mlp_int8 fits; layer-1 NVFP4 weights are counted as fp16). neural-<fmt>: CudaDecoderFmt.bytes() (codes + MX
+  scales) + per-channel fp32 scales for int8/int4 + the same MLP bits. bytes["bc_top"]: top mip level of the
+  shipped BaseColor + Normal + Specular DDS files of the same materials (as bistro_compare). Fp32 per-tensor
+  scales and the kernel's padding are not counted.
 """
+
+import pathlib
+import struct
+
+import torch
 
 from ..decoder import FMT_IDS
 
@@ -33,7 +63,265 @@ V2_KINDS = ("neural-v2", "neural-v2-fp16", "neural-v2-int8mlp")
 FMT_KINDS = tuple(f"neural-{f}" for f in FMT_IDS)
 SOURCE_KINDS = ("original", "original-stf", "neural-ref", "neural-v1", *V2_KINDS, *FMT_KINDS)
 
+M32 = 0xFFFFFFFF
+GOLDEN = 0x9E3779B9
 
-def build_source(renderer, scene, kind, fit_dir="out/bistro-v2", *, exact_seeds=False, device="cuda"):
-    """-> (source, info). See the module docstring."""
-    raise NotImplementedError
+
+def mix_frame(frame, material):
+    """Kernel frame value for `material` in the real-time path (the kernel seeds with pcg(p * 2654435761 ^ frame))."""
+    return (int(frame) ^ ((int(material) * GOLDEN) & M32)) & M32
+
+
+def base_atlas(renderer, device="cuda"):
+    """The original-texture atlas, built once per renderer (TextureAtlas reloads every texture and empties the store)."""
+    from .textures import TextureAtlas
+
+    a = getattr(renderer, "_decoders_atlas", None)
+    if a is None:
+        a = renderer._decoders_atlas = TextureAtlas(renderer.store, device)
+    return a
+
+
+class _Timed:
+    """Atlas source with decode_ms = 0 (no decoder launches)."""
+
+    decode_ms = 0.0
+
+    def __init__(self, src):
+        self.src = src
+
+    def sample(self, uv, duv, mat, pixel_id, frame=0):
+        return self.src.sample(uv, duv, mat, pixel_id, frame)
+
+    def __getattr__(self, name):  # atlas, mode, ... of the wrapped AtlasSource
+        return getattr(self.src, name)
+
+
+class DecoderSource:
+    """Fitted materials from per-material CUDA decoders, the rest from `base` (an AtlasSource).
+
+    decoders: {scene material index: decoder object}; call(decoder, uv [N, 2] top-down, frame) -> [N, 9].
+    """
+
+    def __init__(self, base, decoders, call, n_materials, exact_seeds=False, device="cuda"):
+        self.base, self.decoders, self.call, self.exact_seeds = base, dict(decoders), call, exact_seeds
+        self.mats = sorted(self.decoders)
+        self.slot = torch.full((n_materials,), len(self.mats), dtype=torch.long, device=device)
+        if self.mats:
+            self.slot[torch.tensor(self.mats, device=device)] = torch.arange(len(self.mats), device=device)
+        self._events, self._ms = [], 0.0
+
+    @property
+    def decode_ms(self):
+        if self._events:
+            self._events[-1][1].synchronize()
+            self._ms = float(sum(a.elapsed_time(b) for a, b in self._events))
+            self._events = []
+        return self._ms
+
+    def _launch(self, dec, uv, frame):
+        e0, e1 = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        e0.record()
+        out = self.call(dec, uv, frame)
+        e1.record()
+        self._events.append((e0, e1))
+        return out
+
+    def sample(self, uv, duv, mat, pixel_id, frame=0):
+        self._events, self._ms = [], 0.0
+        if self.exact_seeds:
+            return self._sample_exact(uv, duv, mat, pixel_id, frame)
+        n, k_unfit = uv.shape[0], len(self.mats)
+        slot = self.slot[mat]
+        order = torch.argsort(slot, stable=True)  # stable: each material's pixels stay in raster order
+        counts = torch.bincount(slot, minlength=k_unfit + 1).tolist()  # the one host sync
+        tex = torch.empty(n, 9, device=uv.device)
+        alpha = torch.ones(n, device=uv.device)
+        uvt = torch.stack([uv[:, 0], 1.0 - uv[:, 1]], -1)  # texture rows run top-down
+        start = 0
+        for k, cnt in enumerate(counts):
+            idx = order[start : start + cnt]
+            start += cnt
+            if cnt == 0:
+                continue
+            if k == k_unfit:
+                t, a = self.base.sample(uv[idx], None if duv is None else duv[idx], mat[idx], pixel_id[idx], frame)
+                tex[idx] = t
+                if a is not None:
+                    alpha[idx] = a
+            else:
+                m = self.mats[k]
+                tex[idx] = self._launch(self.decoders[m], uvt[idx], mix_frame(frame, m)).clamp(0, 1)
+        return tex, alpha
+
+    def _sample_exact(self, uv, duv, mat, pixel_id, frame):
+        """MixedSourceV2, op for op: atlas on every pixel, then a full-frame decode per material (screen-index seeds)."""
+        tex, alpha = self.base.sample(uv, duv, mat, pixel_id, frame)
+        uvt = torch.stack([uv[:, 0], 1.0 - uv[:, 1]], -1)
+        n = int(pixel_id.max()) + 1
+        for m, dec in self.decoders.items():
+            idx = (mat == m).nonzero()[:, 0]
+            if idx.numel():
+                full = torch.full((n, 2), 0.5, device=uv.device)
+                full[pixel_id[idx]] = uvt[idx]
+                tex[idx] = self._launch(dec, full.contiguous(), int(frame))[pixel_id[idx]].clamp(0, 1)
+        return tex, alpha
+
+
+# ---------------------------------------------------------------- bytes
+
+BC_BPP = {b"DXT1": 4, b"DXT5": 8, b"ATI2": 8}
+
+
+def bc_top_bytes(stem):
+    """Top-level bytes of the shipped BaseColor + Normal + Specular DDS files (0 for a missing file)."""
+    from ..bistro_data import set_files
+
+    total = 0
+    for p in set_files(stem):
+        if not p.exists():
+            continue
+        with open(p, "rb") as fh:
+            head = fh.read(128)
+        (h,), (w,) = struct.unpack_from("<I", head, 12), struct.unpack_from("<I", head, 16)
+        total += w * h * BC_BPP.get(head[84:88], 8) // 8
+    return total
+
+
+def _mlp_bytes(model):
+    return model.storage_bits(model.fmt)["mlp_bits"] / 8
+
+
+def _nvfp4_bytes(model):
+    b = model.storage_bits(model.fmt)
+    return (b["latent_bits"] + b["mlp_bits"]) / 8
+
+
+# ---------------------------------------------------------------- builder
+
+
+def _fit_dicts(fits, **extra):
+    return [dict(stem=f["stem"], index=f["index"], ckpt=str(f["ckpt"]), **extra) for f in fits]
+
+
+def _info(kind, per, label, **extra):
+    per = sorted(per, key=lambda p: p["stem"])
+    for p in per:
+        p["bc_top"] = bc_top_bytes(p["stem"])
+    return dict(kind=kind, fits=[p["stem"] for p in per], requantized=[p["stem"] for p in per if p.get("requantized")],
+                bytes=dict(neural=float(sum(p["neural"] for p in per)), bc_top=int(sum(p["bc_top"] for p in per))),
+                label=label, per_material=per, **extra)
+
+
+def build_source(renderer, scene, kind, fit_dir="out/bistro-v2", *, exact_seeds=False, device="cuda", base_mode="stf"):
+    """-> (source, info). See the module docstring. base_mode: lookup for unfitted materials ("stf" or "trilinear")."""
+    from .neural_ref import RES, OverrideStore, TensorSet, load_all_fits, load_fit
+    from .sources import AtlasSource
+    from .textures import TextureAtlas
+
+    if kind not in SOURCE_KINDS:
+        raise ValueError(f"unknown source kind {kind!r}; one of {', '.join(SOURCE_KINDS)}")
+    if kind in ("original", "original-stf"):
+        mode = "trilinear" if kind == "original" else "stf"
+        atlas = base_atlas(renderer, device)
+        return _Timed(AtlasSource(atlas, mode)), dict(
+            kind=kind, fits=[], requantized=[], bytes=dict(neural=0.0, bc_top=0, atlas_fp16=atlas.nbytes()), per_material=[],
+            label=f"original textures ({'trilinear' if mode == 'trilinear' else 'stochastic bilinear tap'})")
+
+    fit_dir = pathlib.Path(fit_dir)
+    where = f"{fit_dir}/bistro/<material>/m/shade4/nvfp4/model.pt"
+    seeds = "screen-index seeds" if exact_seeds else "real-time"
+
+    if kind == "neural-ref":
+        fits = load_all_fits(scene, fit_dir, device, target=False, decode=True)
+        if not fits:
+            raise FileNotFoundError(f"no fits: expected {where}")
+        over = {f["index"]: TensorSet(f["decoded"], device) for f in fits}
+        atlas = TextureAtlas(OverrideStore(renderer.store, over), device)
+        renderer.store.sets.clear()  # OverrideStore loaded the originals into the renderer's cache; the atlas has them
+        per = _fit_dicts(fits, fmt="nvfp4", requantized=False)
+        for p, f in zip(per, fits):
+            p["neural"] = _nvfp4_bytes(f["model"])
+        del over, fits
+        torch.cuda.empty_cache()
+        return _Timed(AtlasSource(atlas, "stf")), _info(kind, per, f"neural-ref: PyTorch decode of {len(per)} fits ({fit_dir}), atlas STF")
+
+    nmat = len(scene.materials)
+    base = AtlasSource(base_atlas(renderer, device), base_mode)
+
+    if kind == "neural-v1":
+        from ..decoder import CudaDecoder
+
+        fits = load_all_fits(scene, fit_dir, device, target=False, decode=False)
+        if not fits:
+            raise FileNotFoundError(f"no fits: expected {where}")
+        bad = [f["stem"] for f in fits if f["model"].filter != "bilinear" or f["model"].w1_fmt is not None]
+        if bad:
+            raise ValueError(f"neural-v1 needs bilinear fits (e.g. --fit out/bistro-pilot); {fit_dir} has non-bilinear fits: {', '.join(bad)}")
+        decs = {f["index"]: CudaDecoder.from_checkpoint(f["ckpt"], device) for f in fits}
+        per = _fit_dicts(fits, fmt="nvfp4", requantized=False)
+        for p, f in zip(per, fits):
+            p["neural"] = _nvfp4_bytes(f["model"])
+        src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr), nmat, exact_seeds, device)
+        return src, _info(kind, per, f"neural-v1: CUDA decoder v1 (legacy), {len(per)} fits ({fit_dir}), {seeds}")
+
+    if kind in V2_KINDS:
+        from ..decoder import CudaDecoderV2
+
+        fits = load_all_fits(scene, fit_dir, device, target=False, decode=False)
+        if not fits:
+            raise FileNotFoundError(f"no fits: expected {where}")
+        bad = [f["stem"] for f in fits if f["model"].filter not in ("concat4", "bilerp4") or f["model"].w1_fmt not in ("nvfp4", "nvfp4x2")]
+        if bad:
+            raise ValueError(f"{kind} needs concat4/bilerp4 fits with w1_fmt nvfp4 or nvfp4x2 (configs/bistro-v2.yaml); not: {', '.join(bad)}")
+        int8 = None
+        if kind == "neural-v2-int8mlp":
+            bad = [f["stem"] for f in fits if not f["model"].mlp_int8]
+            if bad:
+                raise ValueError(f"neural-v2-int8mlp needs fits trained with mlp_int8 (configs/final-int8.yaml); {fit_dir} has fits without it: {', '.join(bad)}")
+            int8 = True
+        fp4 = kind != "neural-v2-fp16"
+        decs = {f["index"]: CudaDecoderV2.from_checkpoint(f["ckpt"], device) for f in fits}  # own model each (mutates fmt)
+        per = _fit_dicts(fits, fmt="nvfp4", requantized=False)
+        for p, f in zip(per, fits):
+            p["neural"] = _nvfp4_bytes(f["model"])
+            p["filter"], p["w1_fmt"], p["mlp_int8"] = f["model"].filter, f["model"].w1_fmt, bool(f["model"].mlp_int8)
+        n_i8 = sum(p["mlp_int8"] for p in per)
+        layer1 = "FP4-direct" if fp4 else "FP16-unpack"
+        i8 = f", INT8 layers 2-3 on {n_i8}" if n_i8 else ""
+        src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr, fp4=fp4, int8=int8), nmat, exact_seeds, device)
+        return src, _info(kind, per, f"{kind}: CUDA decoder v2, NVFP4 latents, {layer1} layer 1{i8}; {len(per)} fits ({fit_dir}), {seeds}")
+
+    # neural-<fmt>: unpack path
+    from ..decoder import CudaDecoderFmt
+
+    fmt = kind[len("neural-"):]
+    nv = {f["stem"]: f for f in load_all_fits(scene, fit_dir, device, target=False, decode=False)}
+    own = {f["stem"]: f for f in load_all_fits(scene, fit_dir, device, fmt=fmt, target=False, decode=False)}
+    if not nv and not own:
+        raise FileNotFoundError(f"no fits: expected {fit_dir}/bistro/<material>/m/shade4/{{{fmt},nvfp4}}/model.pt")
+    decs, per = {}, []
+    for stem in sorted(set(nv) | set(own)):
+        f = own.get(stem) or nv[stem]
+        model, meta = load_fit(f["ckpt"], device)  # a fresh model per decoder
+        if model.filter not in ("concat4", "bilerp4"):
+            raise ValueError(f"{kind} needs concat4/bilerp4 fits; {stem} is {model.filter}")
+        requant = stem not in own
+        if requant:
+            with torch.no_grad():
+                stored = model.quantized_latents("nvfp4", hard=True)  # the NVFP4 values the fit ships
+                for g, q in zip(model.latents, stored):
+                    g.copy_(q)
+        elif meta.get("scale_mode", "max") != "max":
+            raise ValueError(f"{stem}: {fmt} checkpoint uses scale_mode {meta['scale_mode']!r}; the unpack decoder packs with the spec (max) scales")
+        model.fmt = fmt
+        res = RES[meta.get("cfg", {}).get("res", "2k")]
+        dec = CudaDecoderFmt(model, (res, res), fmt, device)
+        lat = dec.bytes()["latents"] + (sum(g["ch"].numel() * 4 for g in dec.grids) if fmt in ("int8", "int4") else 0)
+        decs[f["index"]] = dec
+        per.append(dict(stem=stem, index=f["index"], ckpt=str(f["ckpt"]), fmt=fmt, requantized=requant,
+                        neural=float(lat + _mlp_bytes(model)), filter=model.filter, w1_fmt=model.w1_fmt, mlp_int8=bool(model.mlp_int8)))
+    n_rq = sum(p["requantized"] for p in per)
+    what = (f"requantized preview from NVFP4 fits ({n_rq} of {len(per)})" if n_rq else f"{len(per)} {fmt}-trained fits")
+    src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr), nmat, exact_seeds, device)
+    return src, _info(kind, per, f"{kind}: unpack decoder, {fmt} latents, {what} ({fit_dir}), {seeds}")

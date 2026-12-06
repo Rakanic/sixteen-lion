@@ -68,8 +68,16 @@ def stem_of(m):
     return m.base_color[: -len("_BaseColor.dds")]
 
 
-def load_all_fits(scene, fit_dir, device="cuda"):
-    """Every fitted Bistro material under `fit_dir`: dicts with stem, scene index, model, meta, target [H,W,9], decoded [H,W,9]."""
+RES = {"1k": 1024, "2k": 2048, "4k": 4096}
+
+
+def load_all_fits(scene, fit_dir, device="cuda", fmt="nvfp4", target=True, decode=True):
+    """Every fitted Bistro material under `fit_dir` (<fit_dir>/bistro/<stem>/m/shade4/<fmt>/model.pt):
+    dicts with stem, scene index, ckpt, model, meta, target [H,W,9], decoded [H,W,9].
+
+    target=False / decode=False skip loading the training target / decoding every texel (each ~150 MB of GPU
+    memory at 2k); the key is then None. Stems that are not materials of `scene` are skipped.
+    """
     import glob
 
     from ..bistro_data import load_bistro_material
@@ -77,11 +85,15 @@ def load_all_fits(scene, fit_dir, device="cuda"):
     fit_dir = pathlib.Path(fit_dir)
     by_stem = {stem_of(m): i for i, m in enumerate(scene.materials) if m.base_color}
     fits = []
-    for ck in sorted(glob.glob(str(fit_dir / "bistro/*/m/shade4/nvfp4/model.pt"))):
+    for ck in sorted(glob.glob(str(fit_dir / f"bistro/*/m/shade4/{fmt}/model.pt"))):
         stem = pathlib.Path(ck).relative_to(fit_dir).parts[1]
+        if stem not in by_stem:
+            continue
         model, meta = load_fit(ck, device)
-        target = load_bistro_material(stem).permute(1, 2, 0).contiguous().to(device)
-        fits.append(dict(stem=stem, index=by_stem[stem], ckpt=ck, model=model, meta=meta, target=target, decoded=decode_texels(model, target.shape[0])))
+        tgt = load_bistro_material(stem).permute(1, 2, 0).contiguous().to(device) if target else None
+        res = tgt.shape[0] if tgt is not None else RES[meta.get("cfg", {}).get("res", "2k")]
+        fits.append(dict(stem=stem, index=by_stem[stem], ckpt=ck, model=model, meta=meta, target=tgt,
+                         decoded=decode_texels(model, res) if decode else None))
     return fits
 
 

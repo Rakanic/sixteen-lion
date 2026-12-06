@@ -51,12 +51,14 @@ class Renderer:
         timing=False skips the per-stage synchronizations (ms is then empty), for the real-time path."""
         ms = {}
         sync = torch.cuda.synchronize if timing else (lambda: None)
-        t = time.perf_counter()
         sync()
-        if gb is None:
+        t = time.perf_counter()
+        if gb is not None:
+            ms["raster"] = 0.0
+        else:
             gb = rasterize_gbuffer(self.ctx, self.sg, cam, W, H, jitter)
             sync()
-        ms["raster"], t = (time.perf_counter() - t) * 1e3, time.perf_counter()
+            ms["raster"], t = (time.perf_counter() - t) * 1e3, time.perf_counter()
 
         sel = gb["valid"].reshape(-1).nonzero()[:, 0]  # pixel ids in raster order: also the STF seeds
         pick = lambda k: gb[k].reshape(H * W, -1)[sel]
