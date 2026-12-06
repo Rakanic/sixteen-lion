@@ -20,6 +20,7 @@
 // Layer-1 K-tile kt = grid kt/4, texel kt%4: lane quad tq holds channels tq*2, +1
 // (a0/a1) and tq*2 + 8, +9 (a2/a3), the standard FP16 fragment order.
 
+#include <ATen/cuda/CUDAContext.h>
 #include <c10/cuda/CUDAException.h>
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -169,9 +170,28 @@ __device__ __forceinline__ void layer(const uint32_t (*a)[4], const uint2* wfrag
   }
 }
 
+// decode_range (real-time path, no host sync): as in ntc_decode_v2.cu, the launch decodes pixels [off, off + cnt) of a
+// sorted pixel list (off, cnt, frame read from device memory); pixel p reads uv[idx[off + p]], writes out[idx[off + p]]
+// and is seeded with p.
+struct Range {
+  const int* idx;      // nullptr: plain launch
+  const int* rng;      // [2] off, cnt
+  const int* frame;    // [1]; kernel frame = frame[0] ^ frame_xor
+  uint32_t frame_xor;
+  int clamp;           // clamp the outputs to [0, 1]
+};
+__device__ __forceinline__ int pix(const Range& R, int off, int p) { return R.idx ? R.idx[off + p] : p; }
+
 template <int FMT>
 __global__ void __launch_bounds__(256) decode_fmt(Grid g0, Grid g1, int W, int H, const float2* __restrict__ uv, int n_pix,
-                                                  uint32_t frame, Weights wt, int bilerp, float* __restrict__ out) {
+                                                  uint32_t frame, Weights wt, int bilerp, float* __restrict__ out, Range R) {
+  int off = 0;
+  if (R.rng) {
+    off = R.rng[0];
+    n_pix = R.rng[1];
+    frame = uint32_t(R.frame[0]) ^ R.frame_xor;
+  }
+  if (int(blockIdx.x * (blockDim.x >> 5)) * 16 >= n_pix) return;  // no pixel for this block: skip the weight load
   __shared__ uint2 s_w1[W1_FRAGS * 32];
   __shared__ uint2 s_pe[PE_FRAGS * 32];
   __shared__ uint2 s_w23[L23_FRAGS * 32];
@@ -192,7 +212,7 @@ __global__ void __launch_bounds__(256) decode_fmt(Grid g0, Grid g1, int W, int H
 #pragma unroll
     for (int h = 0; h < 2; ++h) {
       int p = base + gq + 8 * h;
-      float2 q = p < n_pix ? uv[p] : make_float2(0.f, 0.f);
+      float2 q = p < n_pix ? uv[pix(R, off, p)] : make_float2(0.f, 0.f);
       T[h] = make_taps(grids, q.x, q.y, W, H, pcg(uint32_t(p) * 2654435761u ^ frame));
     }
     uint32_t ape[4];
@@ -246,7 +266,11 @@ __global__ void __launch_bounds__(256) decode_fmt(Grid g0, Grid g1, int W, int H
       for (int i = 0; i < 4; ++i) {
         int row = gq + (i >> 1) * 8, col = n * 8 + tq * 2 + (i & 1);
         int p = base + row;
-        if (p < n_pix && col < OUT_CH) out[p * OUT_CH + col] = acc3[n][i];
+        if (p < n_pix && col < OUT_CH) {
+          float v = acc3[n][i];
+          if (R.clamp) v = fminf(fmaxf(v, 0.f), 1.f);
+          out[pix(R, off, p) * OUT_CH + col] = v;
+        }
       }
   }
 }
@@ -259,29 +283,61 @@ Grid make_grid(const torch::Tensor& codes, const torch::Tensor& scales, const to
 
 }  // namespace
 
-torch::Tensor decode(int64_t fmt, torch::Tensor c0, torch::Tensor s0, torch::Tensor ch0, int64_t w0, int64_t h0,
-                     torch::Tensor c1, torch::Tensor s1, torch::Tensor ch1, int64_t w1, int64_t h1, int64_t W, int64_t H,
-                     torch::Tensor uv, int64_t frame, torch::Tensor w1f, torch::Tensor pe, torch::Tensor w23,
-                     torch::Tensor bias, bool bilerp, int64_t blocks) {
+namespace {
+
+void launch(int64_t fmt, torch::Tensor c0, torch::Tensor s0, torch::Tensor ch0, int64_t w0, int64_t h0,
+            torch::Tensor c1, torch::Tensor s1, torch::Tensor ch1, int64_t w1, int64_t h1, int64_t W, int64_t H,
+            torch::Tensor uv, int64_t frame, torch::Tensor w1f, torch::Tensor pe, torch::Tensor w23,
+            torch::Tensor bias, bool bilerp, int64_t blocks, int n, float* o, Range R) {
   TORCH_CHECK(uv.is_cuda() && uv.dtype() == torch::kFloat32 && uv.dim() == 2 && uv.size(1) == 2, "uv: [N, 2] float32");
   TORCH_CHECK(w1f.numel() * w1f.element_size() == W1_FRAGS * 32 * 8 && pe.numel() * pe.element_size() == PE_FRAGS * 32 * 8 &&
               w23.numel() * w23.element_size() == L23_FRAGS * 32 * 8 && bias.numel() == 144, "weights: wrong size");
   Weights wt{reinterpret_cast<const uint2*>(w1f.data_ptr()), reinterpret_cast<const uint2*>(pe.data_ptr()),
              reinterpret_cast<const uint2*>(w23.data_ptr()), bias.data_ptr<float>()};
-  int n = uv.size(0);
-  auto out = torch::empty({n, OUT_CH}, uv.options());
   Grid a = make_grid(c0, s0, ch0, w0, h0), b = make_grid(c1, s1, ch1, w1, h1);
   auto q = reinterpret_cast<const float2*>(uv.data_ptr<float>());
-  auto o = out.data_ptr<float>();
   const int bl = int(blocks), bi = int(bilerp);
+  auto st = at::cuda::getCurrentCUDAStream();
   switch (fmt) {
-#define CASE(F) case F: decode_fmt<F><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, bi, o); break;
+#define CASE(F) case F: decode_fmt<F><<<bl, 256, 0, st>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, bi, o, R); break;
     CASE(FMT_F16) CASE(FMT_MXINT8) CASE(FMT_MXFP8) CASE(FMT_MXFP6) CASE(FMT_MXFP4) CASE(FMT_INT8) CASE(FMT_INT4)
 #undef CASE
     default: TORCH_CHECK(false, "unknown format");
   }
   C10_CUDA_KERNEL_LAUNCH_CHECK();
+}
+
+}  // namespace
+
+torch::Tensor decode(int64_t fmt, torch::Tensor c0, torch::Tensor s0, torch::Tensor ch0, int64_t w0, int64_t h0,
+                     torch::Tensor c1, torch::Tensor s1, torch::Tensor ch1, int64_t w1, int64_t h1, int64_t W, int64_t H,
+                     torch::Tensor uv, int64_t frame, torch::Tensor w1f, torch::Tensor pe, torch::Tensor w23,
+                     torch::Tensor bias, bool bilerp, int64_t blocks) {
+  TORCH_CHECK(uv.is_cuda() && uv.dtype() == torch::kFloat32 && uv.dim() == 2 && uv.size(1) == 2, "uv: [N, 2] float32");
+  const int n = int(uv.size(0));
+  auto out = torch::empty({n, OUT_CH}, uv.options());
+  launch(fmt, c0, s0, ch0, w0, h0, c1, s1, ch1, w1, h1, W, H, uv, frame, w1f, pe, w23, bias, bilerp, blocks, n, out.data_ptr<float>(),
+         Range{nullptr, nullptr, nullptr, 0u, 0});
   return out;
 }
 
-PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) { m.def("decode", &decode, "neural texture decode, any latent format (unpack path)"); }
+// Real-time path: decode the pixels idx[rng[0] : rng[0] + rng[1]] of uv into the same rows of out (no host sync),
+// kernel frame = frame_t[0] ^ frame_xor.
+void decode_range(int64_t fmt, torch::Tensor c0, torch::Tensor s0, torch::Tensor ch0, int64_t w0, int64_t h0,
+                  torch::Tensor c1, torch::Tensor s1, torch::Tensor ch1, int64_t w1, int64_t h1, int64_t W, int64_t H,
+                  torch::Tensor uv, torch::Tensor idx, torch::Tensor rng, torch::Tensor frame_t, int64_t frame_xor,
+                  torch::Tensor out, bool clamp, torch::Tensor w1f, torch::Tensor pe, torch::Tensor w23,
+                  torch::Tensor bias, bool bilerp, int64_t blocks) {
+  TORCH_CHECK(uv.is_cuda() && uv.dtype() == torch::kFloat32 && uv.dim() == 2 && uv.size(1) == 2 && uv.is_contiguous(), "uv: [N, 2] float32");
+  TORCH_CHECK(idx.is_cuda() && idx.dtype() == torch::kInt32 && idx.is_contiguous() && idx.numel() == uv.size(0), "idx: int32 [N]");
+  TORCH_CHECK(rng.is_cuda() && rng.dtype() == torch::kInt32 && rng.numel() >= 2 && rng.is_contiguous(), "rng: int32 [2]");
+  TORCH_CHECK(frame_t.is_cuda() && frame_t.dtype() == torch::kInt32 && frame_t.numel() >= 1, "frame_t: int32 [1]");
+  TORCH_CHECK(out.is_cuda() && out.dtype() == torch::kFloat32 && out.is_contiguous() && out.numel() == uv.size(0) * OUT_CH, "out: float32 [N, 9]");
+  launch(fmt, c0, s0, ch0, w0, h0, c1, s1, ch1, w1, h1, W, H, uv, 0, w1f, pe, w23, bias, bilerp, blocks, int(uv.size(0)),
+         out.data_ptr<float>(), Range{idx.data_ptr<int>(), rng.data_ptr<int>(), frame_t.data_ptr<int>(), uint32_t(frame_xor & 0xffffffff), int(clamp)});
+}
+
+PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+  m.def("decode", &decode, "neural texture decode, any latent format (unpack path)");
+  m.def("decode_range", &decode_range, "decode of one device-side range of a sorted pixel list, written in place (no host sync)");
+}

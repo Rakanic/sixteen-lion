@@ -28,7 +28,9 @@ def shade_pixels(tex9, gb_sel, eye, sun=SUN, intensity=3.0, ambient=AMBIENT):
     """tex9 [N, 9] with gb_sel = dict of per-pixel [N, .] tensors -> linear radiance [N, 3]."""
     v = F.normalize(eye - gb_sel["pos"], dim=-1)
     t, b, n = tangent_frame(gb_sel, v)
-    l = F.normalize(torch.tensor(sun, device=v.device), dim=0).expand_as(v)
+    if not torch.is_tensor(sun):  # a tuple: upload without a stream synchronization (same values as torch.tensor)
+        sun = torch.tensor(sun, dtype=torch.float32).pin_memory().to(v.device, non_blocking=True) if v.is_cuda else torch.tensor(sun, device=v.device)
+    l = F.normalize(sun, dim=0).expand_as(v)
     ts = lambda x: torch.stack([(x * t).sum(-1), (x * b).sum(-1), (x * n).sum(-1)], -1)
     rad = ggx_radiance(tex9, ts(l), ts(v), light=intensity, ambient=False)
     albedo, _, ao, _, _ = unpack(tex9)

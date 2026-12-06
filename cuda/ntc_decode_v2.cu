@@ -24,6 +24,7 @@
 // With 16 channels per texel, cols tq*8..+7 are 8 consecutive channels of
 // texel tq/2: one aligned 32-bit load of packed codes.
 
+#include <ATen/cuda/CUDAContext.h>
 #include <c10/cuda/CUDAException.h>
 #include <cuda_fp16.h>
 #include <cuda_fp8.h>
@@ -63,6 +64,18 @@ struct Weights {
   float inv1, inv2;  // 1 / activation scale of the inputs of layers 2 and 3 (fp32, same value as the model)
 };
 constexpr int I8_FRAGS = 2 * N2 + 2 * N3;
+
+// decode_range (real-time path, no host sync): the launch decodes pixels [off, off + cnt) of a sorted pixel list, with
+// off, cnt and the frame read from device memory; pixel p of the range reads uv[idx[off + p]] and writes
+// out[idx[off + p]], and is seeded with p, exactly as a plain launch on the gathered uv[idx[off:off + cnt]].
+struct Range {
+  const int* idx;      // nullptr: plain launch (uv / out / footprint indexed by p)
+  const int* rng;      // [2] off, cnt
+  const int* frame;    // [1] frame; the kernel frame is frame[0] ^ frame_xor
+  uint32_t frame_xor;
+  int clamp;           // clamp the outputs to [0, 1]
+};
+__device__ __forceinline__ int pix(const Range& R, int off, int p) { return R.idx ? R.idx[off + p] : p; }
 
 // layer-1 modes
 constexpr int MODE_F16 = 0;   // FP16-unpack
@@ -262,7 +275,8 @@ __device__ __forceinline__ uint32_t weighted_scale(uint8_t byte, const float* f,
 
 template <int MODE>
 __device__ __forceinline__ Fetch fetch(const Grid* grids, int base, int n_pix, int W, int H, uint32_t frame,
-                                       const float2* __restrict__ uv, int lane, bool bilerp, const float* __restrict__ fp) {
+                                       const float2* __restrict__ uv, int lane, bool bilerp, const float* __restrict__ fp,
+                                       const Range& R, int off) {
   const int gq = lane >> 2, tq = lane & 3;
   const float two_pi = 6.283185307f;
   Fetch F;
@@ -270,8 +284,9 @@ __device__ __forceinline__ Fetch fetch(const Grid* grids, int base, int n_pix, i
 #pragma unroll
   for (int h = 0; h < 2; ++h) {
     int p = base + gq + 8 * h;
-    float2 q = p < n_pix ? uv[p] : make_float2(0.f, 0.f);
-    T[h] = make_taps(grids, q.x, q.y, W, H, pcg(uint32_t(p) * 2654435761u ^ frame), (fp && p < n_pix) ? fp[p] : 0.f);
+    const int s = p < n_pix ? pix(R, off, p) : 0;
+    float2 q = p < n_pix ? uv[s] : make_float2(0.f, 0.f);
+    T[h] = make_taps(grids, q.x, q.y, W, H, pcg(uint32_t(p) * 2654435761u ^ frame), (fp && p < n_pix) ? fp[s] : 0.f);
   }
 #pragma unroll
   for (int k = 0; k < 2; ++k) {
@@ -321,7 +336,7 @@ template <int MODE, bool I8>
 __device__ __forceinline__ void compute(const Fetch& F, const Grid* grids, int base, int n_pix, const Weights& wt,
                                         const uint2* s_w1, const uint32_t* s_sf, const uint2* s_pe,
                                         const uint2* s_w23, const float* s_bias, const float* s_cs, float* __restrict__ out,
-                                        int lane) {
+                                        int lane, const Range& R, int off) {
   constexpr int TERMS = MODE == MODE_F4X2 ? 2 : 1;
   const int gq = lane >> 2, tq = lane & 3;
   float acc1[N1][4];
@@ -408,14 +423,25 @@ __device__ __forceinline__ void compute(const Fetch& F, const Grid* grids, int b
     for (int i = 0; i < 4; ++i) {
       int row = gq + (i >> 1) * 8, col = n * 8 + tq * 2 + (i & 1);
       int p = base + row;
-      if (p < n_pix && col < OUT_CH) out[p * OUT_CH + col] = acc3[n][i];
+      if (p < n_pix && col < OUT_CH) {
+        float v = acc3[n][i];
+        if (R.clamp) v = fminf(fmaxf(v, 0.f), 1.f);
+        out[pix(R, off, p) * OUT_CH + col] = v;
+      }
     }
 }
 
 template <int MODE, bool I8>
 __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, int W, int H, const float2* __restrict__ uv, int n_pix,
                                                  uint32_t frame, Weights wt, float* __restrict__ out,
-                                                 const float* __restrict__ fp) {
+                                                 const float* __restrict__ fp, Range R) {
+  int off = 0;
+  if (R.rng) {
+    off = R.rng[0];
+    n_pix = R.rng[1];
+    frame = uint32_t(R.frame[0]) ^ R.frame_xor;
+  }
+  if (int(blockIdx.x * (blockDim.x >> 5)) * 16 >= n_pix) return;  // no pixel for this block: skip the weight load
   constexpr bool FP4 = MODE != MODE_F16;
   constexpr int TERMS = MODE == MODE_F4X2 ? 2 : 1;
   constexpr int W1_WORDS = FP4 ? (TERMS * 2 * N1 * 32) : (W1_FP16_FRAGS * 32);
@@ -443,17 +469,17 @@ __global__ void __launch_bounds__(256, MIN_BLOCKS) decode_v2(Grid g0, Grid g1, i
   int base = (blockIdx.x * (blockDim.x >> 5) + (threadIdx.x >> 5)) * 16;
   if (base >= n_pix) return;
 #if PREFETCH
-  Fetch cur = fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp, fp);
+  Fetch cur = fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp, fp, R, off);
   for (; base < n_pix; base += stride) {
     Fetch nxt;
-    if (base + stride < n_pix) nxt = fetch<MODE>(grids, base + stride, n_pix, W, H, frame, uv, lane, wt.bilerp, fp);  // warp-uniform
-    compute<MODE, I8>(cur, grids, base, n_pix, wt, s_w1, s_sf, s_pe, s_w23, s_bias, s_cs, out, lane);
+    if (base + stride < n_pix) nxt = fetch<MODE>(grids, base + stride, n_pix, W, H, frame, uv, lane, wt.bilerp, fp, R, off);  // warp-uniform
+    compute<MODE, I8>(cur, grids, base, n_pix, wt, s_w1, s_sf, s_pe, s_w23, s_bias, s_cs, out, lane, R, off);
     cur = nxt;
   }
 #else
   for (; base < n_pix; base += stride)
-    compute<MODE, I8>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp, fp), grids, base, n_pix, wt, s_w1, s_sf,
-                      s_pe, s_w23, s_bias, s_cs, out, lane);
+    compute<MODE, I8>(fetch<MODE>(grids, base, n_pix, W, H, frame, uv, lane, wt.bilerp, fp, R, off), grids, base, n_pix, wt, s_w1, s_sf,
+                      s_pe, s_w23, s_bias, s_cs, out, lane, R, off);
 #endif
 }
 
@@ -472,18 +498,15 @@ const T* ptr(const torch::Tensor& t, int64_t bytes, const char* name) {
 
 }  // namespace
 
-torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0, int64_t w0, int64_t h0,
-                     torch::Tensor codes1, torch::Tensor scales1, double gscale1, int64_t w1, int64_t h1,
-                     int64_t W, int64_t H, torch::Tensor uv, int64_t frame, torch::Tensor w1_fp4, torch::Tensor w1_sf,
-                     torch::Tensor w1_fp16, torch::Tensor w1_pe, torch::Tensor w23,
-                     torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp,
-                     torch::Tensor w23_i8, torch::Tensor i8_cs, double sa1, double sa2, bool int8, torch::Tensor footprint) {
-  // footprint: per-pixel filter width in full-resolution texels (float32 [N]), or an empty tensor (magnification only)
-  const float* fp = nullptr;
-  if (footprint.numel() > 0) {
-    TORCH_CHECK(footprint.is_cuda() && footprint.dtype() == torch::kFloat32 && footprint.numel() == uv.size(0), "footprint: float32 [N]");
-    fp = footprint.data_ptr<float>();
-  }
+namespace {
+
+void launch(torch::Tensor codes0, torch::Tensor scales0, double gscale0, int64_t w0, int64_t h0,
+            torch::Tensor codes1, torch::Tensor scales1, double gscale1, int64_t w1, int64_t h1,
+            int64_t W, int64_t H, torch::Tensor uv, int64_t frame, torch::Tensor w1_fp4, torch::Tensor w1_sf,
+            torch::Tensor w1_fp16, torch::Tensor w1_pe, torch::Tensor w23,
+            torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp,
+            torch::Tensor w23_i8, torch::Tensor i8_cs, double sa1, double sa2, bool int8, const float* fp, int n, float* o,
+            Range R) {
   const int terms = int(w1_fp4.numel() * w1_fp4.element_size() / (2 * N1 * 32 * 8));  // weight terms packed
   TORCH_CHECK(terms == 1 || terms == 2, "w1_fp4: 1 or 2 terms");
   TORCH_CHECK(mode != MODE_F4 || terms == 1, "mode fp4 needs 1-term weights");
@@ -496,14 +519,12 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
              k.data_ptr<float>(), int(bilerp),
              int8 ? ptr<uint2>(w23_i8, I8_FRAGS * 32 * 8, "w23_i8") : nullptr, int8 ? ptr<float>(i8_cs, 80 * 4, "i8_cs") : nullptr,
              float(sa1), float(sa2)};
-  int n = uv.size(0);
-  auto out = torch::empty({n, OUT_CH}, uv.options());
   Grid a = make_grid(codes0, scales0, gscale0, w0, h0), b = make_grid(codes1, scales1, gscale1, w1, h1);
   auto q = reinterpret_cast<const float2*>(uv.data_ptr<float>());
-  auto o = out.data_ptr<float>();
   const int bl = int(blocks);
-#define LAUNCH(M) (int8 ? decode_v2<M, true><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o, fp) \
-                        : decode_v2<M, false><<<bl, 256>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o, fp))
+  auto st = at::cuda::getCurrentCUDAStream();
+#define LAUNCH(M) (int8 ? decode_v2<M, true><<<bl, 256, 0, st>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o, fp, R) \
+                        : decode_v2<M, false><<<bl, 256, 0, st>>>(a, b, int(W), int(H), q, n, uint32_t(frame), wt, o, fp, R))
   switch (mode) {
     case MODE_F16: LAUNCH(MODE_F16); break;
     case MODE_F4: LAUNCH(MODE_F4); break;
@@ -512,9 +533,50 @@ torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0
   }
 #undef LAUNCH
   C10_CUDA_KERNEL_LAUNCH_CHECK();
+}
+
+}  // namespace
+
+torch::Tensor decode(torch::Tensor codes0, torch::Tensor scales0, double gscale0, int64_t w0, int64_t h0,
+                     torch::Tensor codes1, torch::Tensor scales1, double gscale1, int64_t w1, int64_t h1,
+                     int64_t W, int64_t H, torch::Tensor uv, int64_t frame, torch::Tensor w1_fp4, torch::Tensor w1_sf,
+                     torch::Tensor w1_fp16, torch::Tensor w1_pe, torch::Tensor w23,
+                     torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp,
+                     torch::Tensor w23_i8, torch::Tensor i8_cs, double sa1, double sa2, bool int8, torch::Tensor footprint) {
+  // footprint: per-pixel filter width in full-resolution texels (float32 [N]), or an empty tensor (magnification only)
+  const float* fp = nullptr;
+  if (footprint.numel() > 0) {
+    TORCH_CHECK(footprint.is_cuda() && footprint.dtype() == torch::kFloat32 && footprint.numel() == uv.size(0), "footprint: float32 [N]");
+    fp = footprint.data_ptr<float>();
+  }
+  TORCH_CHECK(uv.is_cuda() && uv.dtype() == torch::kFloat32 && uv.dim() == 2 && uv.size(1) == 2, "uv: [N, 2] float32");
+  const int n = int(uv.size(0));
+  auto out = torch::empty({n, OUT_CH}, uv.options());
+  launch(codes0, scales0, gscale0, w0, h0, codes1, scales1, gscale1, w1, h1, W, H, uv, frame, w1_fp4, w1_sf, w1_fp16, w1_pe, w23,
+         bias, k, mode, blocks, bilerp, w23_i8, i8_cs, sa1, sa2, int8, fp, n, out.data_ptr<float>(), Range{nullptr, nullptr, nullptr, 0u, 0});
   return out;
+}
+
+// Real-time path: decode the pixels idx[rng[0] : rng[0] + rng[1]] of uv into the same rows of out (no host sync),
+// kernel frame = frame_t[0] ^ frame_xor.
+void decode_range(torch::Tensor codes0, torch::Tensor scales0, double gscale0, int64_t w0, int64_t h0,
+                  torch::Tensor codes1, torch::Tensor scales1, double gscale1, int64_t w1, int64_t h1,
+                  int64_t W, int64_t H, torch::Tensor uv, torch::Tensor idx, torch::Tensor rng, torch::Tensor frame_t,
+                  int64_t frame_xor, torch::Tensor out, bool clamp, torch::Tensor w1_fp4, torch::Tensor w1_sf,
+                  torch::Tensor w1_fp16, torch::Tensor w1_pe, torch::Tensor w23,
+                  torch::Tensor bias, torch::Tensor k, int64_t mode, int64_t blocks, bool bilerp,
+                  torch::Tensor w23_i8, torch::Tensor i8_cs, double sa1, double sa2, bool int8) {
+  TORCH_CHECK(uv.is_cuda() && uv.dtype() == torch::kFloat32 && uv.dim() == 2 && uv.size(1) == 2 && uv.is_contiguous(), "uv: [N, 2] float32");
+  TORCH_CHECK(idx.is_cuda() && idx.dtype() == torch::kInt32 && idx.is_contiguous() && idx.numel() == uv.size(0), "idx: int32 [N]");
+  TORCH_CHECK(rng.is_cuda() && rng.dtype() == torch::kInt32 && rng.numel() >= 2 && rng.is_contiguous(), "rng: int32 [2]");
+  TORCH_CHECK(frame_t.is_cuda() && frame_t.dtype() == torch::kInt32 && frame_t.numel() >= 1, "frame_t: int32 [1]");
+  TORCH_CHECK(out.is_cuda() && out.dtype() == torch::kFloat32 && out.is_contiguous() && out.numel() == uv.size(0) * OUT_CH, "out: float32 [N, 9]");
+  launch(codes0, scales0, gscale0, w0, h0, codes1, scales1, gscale1, w1, h1, W, H, uv, 0, w1_fp4, w1_sf, w1_fp16, w1_pe, w23,
+         bias, k, mode, blocks, bilerp, w23_i8, i8_cs, sa1, sa2, int8, nullptr, int(uv.size(0)), out.data_ptr<float>(),
+         Range{idx.data_ptr<int>(), rng.data_ptr<int>(), frame_t.data_ptr<int>(), uint32_t(frame_xor & 0xffffffff), int(clamp)});
 }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
   m.def("decode", &decode, "concat4 NVFP4 neural texture decode (layer-1 mode: 0 FP16-unpack, 1 FP4, 2 FP4 x2)");
+  m.def("decode_range", &decode_range, "decode of one device-side range of a sorted pixel list, written in place (no host sync)");
 }
