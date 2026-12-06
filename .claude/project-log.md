@@ -543,7 +543,7 @@ flowchart LR
 | concat4, one-part NVFP4 W1 | 0.0619 | +10.8 % |
 | bilerp4, one-part NVFP4 W1 (2 seeds) | 0.0430 | −23 % |
 | bilerp4, 6 materials, seed 0 | — | −16 to −35 % (mean −23 %) |
-| E4M3 rounding of scale × weight (vs exact) | 0.0430 vs 0.0423 | +1.7 % cost |
+| E4M3 rounding of scale × weight (vs exact, seed 0) | 0.04299 vs 0.04232 | +1.6 % cost |
 | vs fp16 latents, 6 materials (20 bpt) | bilerp4 NVFP4 vs fp16 bilinear +11 %; vs fp16 bilerp4 +52 % | bilinear NVFP4 vs fp16 bilinear +45 % |
 
 #### Open
