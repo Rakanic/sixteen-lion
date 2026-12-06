@@ -36,7 +36,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from render_bistro import CAMERAS  # noqa: E402
-from sixteen.flip_torch import flip_error  # noqa: E402
+from sixteen.flip_torch import flip_error, magma_rgb  # noqa: E402
 from sixteen.render import decoders  # noqa: E402
 from sixteen.render.gbuffer import Camera  # noqa: E402
 from sixteen.render.realtime import RealtimeRenderer, RealtimeTAA, frame_to_host_uint8, supports_dense  # noqa: E402
@@ -180,6 +180,27 @@ def hud_lines(label, row, base, preview):
     return lines
 
 
+def flip_bar(img, vmax):
+    """Magma colour bar 0..vmax in the bottom-right corner of a FLIP-map frame."""
+    from PIL import Image, ImageDraw, ImageFont
+    h, w = img.shape[:2]
+    bw, bh, x0, y0 = 300, 18, w - 340, h - 60
+    lut = magma_rgb(torch.linspace(0, vmax, bw).view(1, bw), vmax).cpu().numpy()
+    out = img.copy()
+    out[y0 - 34:y0 + bh + 10, x0 - 14:x0 + bw + 14] = (out[y0 - 34:y0 + bh + 10, x0 - 14:x0 + bw + 14] * 0.35).astype(np.uint8)
+    out[y0:y0 + bh, x0:x0 + bw] = lut[0][None]
+    im = Image.fromarray(out)
+    d = ImageDraw.Draw(im)
+    try:
+        font = ImageFont.truetype("DejaVuSansMono.ttf", 20)
+    except OSError:
+        font = ImageFont.load_default()
+    d.text((x0, y0 - 28), "0", fill=(255, 255, 255), font=font)
+    d.text((x0 + bw - 12 * len(f"{vmax:g}"), y0 - 28), f"{vmax:g}", fill=(255, 255, 255), font=font)
+    d.text((x0 + bw // 2 - 24, y0 - 28), "FLIP", fill=(255, 255, 255), font=font)
+    return np.asarray(im)
+
+
 def draw_hud(img, lines, extra):
     from PIL import Image, ImageDraw, ImageFont
     im = Image.fromarray(img)
@@ -190,7 +211,8 @@ def draw_hud(img, lines, extra):
         font = ImageFont.load_default()
     allx = lines + extra
     h = 34 * len(allx) + 20
-    d.rectangle([16, 16, 820, 16 + h], fill=(0, 0, 0, 170))
+    tw = max(d.textlength(t, font=font) for t in allx)  # box fits the longest line (the FLIP line with "vs nvfp4" is the widest)
+    d.rectangle([16, 16, int(30 + tw + 16), 16 + h], fill=(0, 0, 0, 170))
     for j, s in enumerate(allx):
         d.text((30, 26 + 34 * j), s, fill=(255, 255, 255, 255) if j else (255, 210, 90, 255), font=font)
     return np.asarray(im)
@@ -210,6 +232,8 @@ def main():
     ap.add_argument("--video-size", default="1280x720")
     ap.add_argument("--crf", type=int, default=24)
     ap.add_argument("--taa-warmup", type=int, default=32)
+    ap.add_argument("--flip-half", type=float, default=0.5, help="append the same path as a FLIP map (magma, 0..this value) after each video; 0 = off")
+    ap.add_argument("--reuse-speed", default=None, help="formats_live.json of an earlier idle-GPU run: take its speed pass (timings, idle checks) and only re-render the videos")
     ap.add_argument("--out", default="results/renderer/formats-live")
     a = ap.parse_args()
     W, H = map(int, a.size.split("x"))
@@ -217,6 +241,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     dev = torch.device("cuda")
     load_before = smi_load()
+    old = json.loads(pathlib.Path(a.reuse_speed).read_text()) if a.reuse_speed else None
 
     scene = load_scene(a.scene)
     r = Renderer(scene)
@@ -246,10 +271,18 @@ def main():
             cams = path_cameras(presets["entrance"], presets["bar"], a.frames)
         else:
             cams = [presets[pname]] * a.frames
-        print(f"[{pname}] speed pass: {len(srcs)} sources x {len(cams)} frames", flush=True)
-        sp = speed_pass(rt, r, srcs, cams, W, H, a.warmup, a.ambient)
-        rows = {}
-        for label in srcs:
+        if old is not None:  # timings from the earlier idle run; only the videos are re-rendered
+            assert old["frames"] == a.frames and old["size"] == [W, H], "reuse-speed: frames/size differ from that run"
+            report = old
+            rows = old["paths"][pname]["speed"]
+            sp = old["paths"][pname]["series"]
+            base = rows.get("nvfp4")
+            report["videos_rerendered"] = dict(host=platform.node(), when=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), flip_half=a.flip_half)
+        else:
+            print(f"[{pname}] speed pass: {len(srcs)} sources x {len(cams)} frames", flush=True)
+            sp = speed_pass(rt, r, srcs, cams, W, H, a.warmup, a.ambient)
+        rows = rows if old is not None else {}
+        for label in (srcs if old is None else []):
             s = sp[label]
             b = infos[label]["bytes"]
             neural = b.get("neural") or 0
@@ -258,7 +291,8 @@ def main():
                                wall_ms=med(s["wall_ms"]), fps=1000.0 / med(s["wall_ms"]),
                                gpu_ms_p90=float(np.percentile(s["gpu_ms"], 90)), texture_ms_p90=float(np.percentile(s["texture_ms"], 90)),
                                neural_mib=neural / MIB, bc_mib=bc / MIB, ratio_vs_bc=(neural / bc) if bc else None)
-        report["paths"][pname] = dict(speed=rows, series={k: sp[k] for k in sp})
+        if old is None:
+            report["paths"][pname] = dict(speed=rows, series={k: sp[k] for k in sp})
         base = rows.get("nvfp4")
         print(f"{'source':9s} {'MiB':>7s} {'xBC':>5s} {'tex ms':>7s} {'view ms':>8s} {'GPU ms':>7s} {'fps':>6s}")
         for label, row in rows.items():
@@ -281,7 +315,7 @@ def main():
             lut = fitted_lut(infos[label], n_mat, dev)
             wr = imageio.get_writer(out / f"{pname}_{label}.mp4", fps=30, codec="libx264", pixelformat="yuv420p", macro_block_size=1,
                                     ffmpeg_params=["-crf", str(a.crf), "-preset", "medium"])
-            fl, fl_all, small = [], [], []
+            fl, fl_all, small, fmaps, fsmall = [], [], [], [], []
             row = rows[label]
             preview = bool(infos[label].get("requantized"))
             for i, cam in enumerate(cams):
@@ -291,8 +325,8 @@ def main():
                 img8 = rt.side(srcs[label], taa=taa)
                 gb = rt.gb()
                 mask = (gb["valid"] & lut[gb["mat"].clamp(min=0)]).flip(0)
+                e = flip_error(ref8.float() / 255, img8.float() / 255) if (a.flip_half or i >= a.taa_warmup) else None
                 if i >= a.taa_warmup and bool(mask.any()):
-                    e = flip_error(ref8.float() / 255, img8.float() / 255)
                     fl.append(float(e[mask].mean()))
                     fl_all.append(float(e.mean()))
                 cur = med(fl[-30:]) if fl else None
@@ -309,11 +343,21 @@ def main():
                 wr.append_data(fr)
                 small.append(F.interpolate(img8.permute(2, 0, 1)[None].float(), size=(vh // 2, vw // 2), mode="bilinear", antialias=True,
                                            align_corners=False)[0].permute(1, 2, 0).round().clamp(0, 255).byte().cpu().numpy())
+                if a.flip_half:
+                    m8 = magma_rgb(e, a.flip_half)  # [H, W, 3] uint8, image rows top-down like img8
+                    mf = F.interpolate(m8.permute(2, 0, 1)[None].float(), size=(vh, vw), mode="bilinear", antialias=True,
+                                       align_corners=False)[0].permute(1, 2, 0).round().clamp(0, 255).byte()
+                    fx = [f"FLIP map vs original, magma 0-{a.flip_half:g}"] + extra
+                    fmaps.append(flip_bar(draw_hud(mf.cpu().numpy(), lines, fx) if vw >= 960 else mf.cpu().numpy(), a.flip_half))
+                    fsmall.append(F.interpolate(m8.permute(2, 0, 1)[None].float(), size=(vh // 2, vw // 2), mode="bilinear", antialias=True,
+                                                align_corners=False)[0].permute(1, 2, 0).round().clamp(0, 255).byte().cpu().numpy())
                 if "series" not in flips.get(label, {}):
                     flips.setdefault(label, dict(series=[]))
                 flips[label]["series"].append(cur)
+            for fr in fmaps:
+                wr.append_data(fr)
             wr.close()
-            frames_by[label] = small
+            frames_by[label] = small + fsmall
             flips[label]["mean"] = statistics.mean(fl) if fl else None
             flips[label]["mean_all"] = statistics.mean(fl_all) if fl_all else None
             print(f"[{pname}] video {label}: FLIP {flips[label]['mean']}", flush=True)
@@ -330,7 +374,8 @@ def main():
             th, tw = frames_by[grid_labels[0]][0].shape[:2]
             wr = imageio.get_writer(out / f"{pname}_grid.mp4", fps=30, codec="libx264", pixelformat="yuv420p", macro_block_size=1,
                                     ffmpeg_params=["-crf", str(a.crf), "-preset", "medium"])
-            for i in range(len(cams)):
+            for i in range(len(frames_by[grid_labels[0]])):
+                ci = i % len(cams)
                 g = np.zeros((rows_n * th, cols * tw, 3), np.uint8)
                 for j, lab in enumerate(grid_labels):
                     y, x = (j // cols) * th, (j % cols) * tw
@@ -340,9 +385,9 @@ def main():
                 for j, lab in enumerate(grid_labels):
                     y, x = (j // cols) * th, (j % cols) * tw
                     rw = rows[lab]
-                    f = flips[lab]["series"][i]
-                    s = f"{lab}  {rw['neural_mib']:.0f} MiB  {rw['texture_ms']:.2f} ms" + (f"  FLIP {f:.4f}" if f is not None else "")
-                    d.rectangle([x + 6, y + 6, x + 12 + 11 * len(s), y + 34], fill=(0, 0, 0, 170))
+                    f = flips[lab]["series"][ci]
+                    s = f"{lab}  {rw['neural_mib']:.0f} MiB  {rw['texture_ms']:.2f} ms" + (f"  FLIP {f:.4f}" if f is not None else "") + ("  [FLIP map]" if i >= len(cams) else "")
+                    d.rectangle([x + 6, y + 6, x + 16 + int(d.textlength(s, font=font)), y + 34], fill=(0, 0, 0, 170))
                     d.text((x + 10, y + 9), s, fill=(255, 255, 255, 255), font=font)
                 wr.append_data(np.asarray(im))
             wr.close()
@@ -351,7 +396,8 @@ def main():
             report["paths"][pname]["speed"][label]["flip_all"] = flips[label]["mean_all"]
         report["paths"][pname]["flip_series"] = {k: v["series"] for k, v in flips.items()}
 
-    report["load_after"] = smi_load()
+    if old is None:
+        report["load_after"] = smi_load()
     (out / "formats_live.json").write_text(json.dumps(report, indent=1))
     print("wrote", out / "formats_live.json", flush=True)
 
