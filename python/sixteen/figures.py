@@ -57,6 +57,8 @@ def style_axes(ax):
 def load(sweep_dir):
     rows = []
     for p in sorted(pathlib.Path(sweep_dir).rglob("metrics.json")):
+        if p.parent.name.startswith("mip"):  # neural mip levels (sixteen.mips) live under the level-0 run
+            continue
         m = json.loads(p.read_text())
         m.pop("cfg", None)
         m["grid"] = p.parts[-4]

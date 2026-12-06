@@ -27,6 +27,18 @@ import torch.nn as nn
 
 from .quant import BITS_PER_VALUE, E2M1, E4M3, fake_quant, quantize, round_minifloat
 
+RES_NAMES = {"1k": 1024, "2k": 2048, "4k": 4096}
+
+
+def res_of(cfg):
+    """Texture resolution (pixels per side) of a checkpoint cfg dict or a bare res value.
+
+    cfg["res"] is "1k"/"2k"/"4k" for level-0 fits and an int for neural mip levels (sixteen.mips),
+    e.g. 1024 for level 1 of a 2k fit.
+    """
+    r = cfg.get("res", "2k") if isinstance(cfg, dict) else cfg
+    return int(r) if isinstance(r, int) or str(r).isdigit() else RES_NAMES[r]
+
 
 def neighbours4_wrap(grid, uv):
     """The 4 nearest texels of grid [h, w, C] at uv, tiling.

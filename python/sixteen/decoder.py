@@ -15,7 +15,7 @@ import pathlib
 
 import torch
 
-from .model import NeuralTexture
+from .model import NeuralTexture, res_of
 from .quant import E2M1, E4M3, round_minifloat
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -154,7 +154,7 @@ class CudaDecoder:
     def from_checkpoint(cls, path, device="cuda"):
         ck = torch.load(path, weights_only=False, map_location="cpu")
         cfg = ck["cfg"]
-        H = W = {"1k": 1024, "2k": 2048, "4k": 4096}[cfg["res"]]
+        H = W = res_of(cfg)
         model = NeuralTexture((H, W), 9, grids=[tuple(g) for g in ck["grids"]], hidden=cfg["hidden"], layers=cfg["layers"],
                              filter=cfg.get("filter", "bilinear"))
         model.load_state_dict(ck["state"])
@@ -362,7 +362,7 @@ class CudaDecoderV2:
     def from_checkpoint(cls, path, device="cuda"):
         ck = torch.load(path, weights_only=False, map_location="cpu")
         cfg = ck["cfg"]
-        H = W = {"1k": 1024, "2k": 2048, "4k": 4096}[cfg["res"]]
+        H = W = res_of(cfg)
         model = NeuralTexture((H, W), 9, grids=[tuple(g) for g in ck["grids"]], hidden=cfg["hidden"],
                               layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt"),
                               mlp_int8=cfg.get("mlp_int8", False))
