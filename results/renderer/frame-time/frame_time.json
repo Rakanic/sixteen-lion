@@ -1,0 +1,244 @@
+{
+ "scene": "BistroInterior",
+ "camera": "entrance",
+ "size": [
+  1920,
+  1080
+ ],
+ "frames": 60,
+ "warmup": 10,
+ "fit": "out/bistro-v2",
+ "exact_seeds": false,
+ "gpu": {
+  "name": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "uuid": "GPU-a0087cfe-1564-aa7f-56db-2598a0c03c16",
+  "torch": "2.14.1",
+  "host": "bwrc-bwell"
+ },
+ "gpu_load_other_processes": {
+  "before": {
+   "util_mean": 30.6,
+   "util_max": 35.0,
+   "samples": 10,
+   "other_compute_apps": [
+    {
+     "pid": 2934146,
+     "used_mib": 13182.0
+    },
+    {
+     "pid": 2934147,
+     "used_mib": 12562.0
+    },
+    {
+     "pid": 3119813,
+     "used_mib": 938.0
+    }
+   ]
+  },
+  "after": {
+   "util_mean": 34.0,
+   "util_max": 98.0,
+   "samples": 10,
+   "other_compute_apps": [
+    {
+     "pid": 2934146,
+     "used_mib": 13182.0
+    },
+    {
+     "pid": 2934147,
+     "used_mib": 12562.0
+    },
+    {
+     "pid": 3120606,
+     "used_mib": 550.0
+    }
+   ]
+  },
+  "note": "nvidia-smi utilization.gpu of this GPU sampled while this process ran no kernels (before: before any GPU work; after: after the run)"
+ },
+ "busy_gpu": true,
+ "label": "busy-GPU numbers: the GPU was shared with other jobs during the run; absolute times are inflated and noisy, relative comparisons (sources interleaved per frame) are fairer",
+ "method": "per frame one shared jittered raster; per source (order rotated per frame) a synchronized stage pass (Renderer.render timing=True, then TAA) and a frame pass without per-stage syncs (raster+texture+shade+TAA, one sync at the end; the renderer's valid-pixel nonzero and the source's binning still sync the host); decode = CUDA events around the decoder launches inside texture; medians; stage_sum = median of per-frame sums",
+ "baseline": "compare neural rows with 'original (stf)' (same stochastic tap on unfitted pixels); 'original (trilinear)' is a different, costlier filter over every pixel, not a like-for-like baseline",
+ "median_ms": {
+  "original (trilinear)": {
+   "raster": 2.5527472607791424,
+   "texture": 8.933993987739086,
+   "shade": 2.036169171333313,
+   "taa": 2.69974023103714,
+   "stage_sum": 21.864067763090134,
+   "decode": 0.0,
+   "frame": 19.838741049170494
+  },
+  "original (stf)": {
+   "raster": 2.5527472607791424,
+   "texture": 3.779399674385786,
+   "shade": 1.9756089895963669,
+   "taa": 2.670757472515106,
+   "stage_sum": 16.842328943312168,
+   "decode": 0.0,
+   "frame": 14.772421680390835
+  },
+  "neural-v2": {
+   "raster": 2.5527472607791424,
+   "texture": 4.5510404743254185,
+   "shade": 2.0210579968988895,
+   "taa": 2.7086525224149227,
+   "stage_sum": 18.89127679169178,
+   "decode": 0.48807999258860946,
+   "frame": 17.56569417193532
+  },
+  "neural-mxfp8": {
+   "raster": 2.5527472607791424,
+   "texture": 4.521120805293322,
+   "shade": 2.0010205917060375,
+   "taa": 3.1309672631323338,
+   "stage_sum": 19.079748541116714,
+   "decode": 0.49686399893835187,
+   "frame": 19.29258042946458
+  },
+  "neural-int8": {
+   "raster": 2.5527472607791424,
+   "texture": 4.788888152688742,
+   "shade": 1.9510681740939617,
+   "taa": 2.6354161091148853,
+   "stage_sum": 20.03805572167039,
+   "decode": 0.4659839980304241,
+   "frame": 17.493208404630423
+  }
+ },
+ "sources": {
+  "original (trilinear)": {
+   "kind": "original",
+   "pixels": "every pixel: trilinear lookup in the original mip pyramids (deterministic)",
+   "label": "original textures (trilinear)",
+   "fits": [],
+   "requantized": [],
+   "bytes": {
+    "neural": 0.0,
+    "bc_top": 0,
+    "atlas_fp16": 3959599572
+   }
+  },
+  "original (stf)": {
+   "kind": "original-stf",
+   "pixels": "every pixel: one stochastic bilinear tap on the original level 0",
+   "label": "original textures (stochastic bilinear tap)",
+   "fits": [],
+   "requantized": [],
+   "bytes": {
+    "neural": 0.0,
+    "bc_top": 0,
+    "atlas_fp16": 3959599572
+   }
+  },
+  "neural-v2": {
+   "kind": "neural-v2",
+   "pixels": "unfitted pixels: stochastic bilinear tap on the original level 0 (only those pixels); fitted pixels: no atlas lookup, the fit's decoder runs on only its own pixels (one output-space STF tap, decoded)",
+   "label": "neural-v2: CUDA decoder v2, NVFP4 latents, FP4-direct layer 1; 14 fits (out/bistro-v2), real-time",
+   "fits": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "requantized": [],
+   "bytes": {
+    "neural": 41673212.0,
+    "bc_top": 88083968
+   }
+  },
+  "neural-mxfp8": {
+   "kind": "neural-mxfp8",
+   "pixels": "unfitted pixels: stochastic bilinear tap on the original level 0 (only those pixels); fitted pixels: no atlas lookup, the fit's decoder runs on only its own pixels (one output-space STF tap, decoded)",
+   "label": "neural-mxfp8: unpack decoder, mxfp8 latents, requantized preview from NVFP4 fits (14 of 14) (out/bistro-v2), real-time",
+   "fits": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "requantized": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "bytes": {
+    "neural": 76079612.0,
+    "bc_top": 88083968
+   }
+  },
+  "neural-int8": {
+   "kind": "neural-int8",
+   "pixels": "unfitted pixels: stochastic bilinear tap on the original level 0 (only those pixels); fitted pixels: no atlas lookup, the fit's decoder runs on only its own pixels (one output-space STF tap, decoded)",
+   "label": "neural-int8: unpack decoder, int8 latents, requantized preview from NVFP4 fits (14 of 14) (out/bistro-v2), real-time",
+   "fits": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "requantized": [
+    "MASTER_Bistro_Main_Door",
+    "MASTER_Interior_01_Brushed_Metal",
+    "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER",
+    "MASTER_Interior_01_Paris_Bartrim",
+    "MASTER_Interior_01_Plaster",
+    "MASTER_Interior_01_Plaster_Red",
+    "MASTER_Interior_01_Wood",
+    "MASTER_Wood_Painted3",
+    "Paris_Cashregister",
+    "Paris_Cashregister_Buttons",
+    "Paris_Cashregister_Glass",
+    "Paris_Coasters_01",
+    "Paris_Table_03",
+    "Plates_Ceramic"
+   ],
+   "bytes": {
+    "neural": 73787672.0,
+    "bc_top": 88083968
+   }
+  }
+ }
+}

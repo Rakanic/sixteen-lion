@@ -1,0 +1,31 @@
+html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 13px/1.35 system-ui, sans-serif; overflow: hidden; }
+#stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#view { display: block; background: #000; cursor: grab; touch-action: none; }
+#view.dragging { cursor: grabbing; }
+
+#divider { position: absolute; top: 0; width: 16px; margin-left: -8px; cursor: ew-resize; display: none; }
+#divider .grip { position: absolute; left: 4px; top: 50%; width: 8px; height: 48px; margin-top: -24px; border-radius: 4px; background: #fff; box-shadow: 0 0 4px #000; }
+
+.label { position: absolute; padding: 3px 8px; background: rgba(0, 0, 0, 0.6); border-radius: 3px; font-size: 13px; pointer-events: none; }
+#label-right { text-align: right; }
+.label .warn { color: #fc6; }
+
+#panel { position: fixed; left: 8px; top: 8px; width: 270px; padding: 8px 10px; background: rgba(20, 20, 20, 0.85); border-radius: 6px; }
+#panel label { display: block; margin: 4px 0; }
+#panel select { max-width: 160px; }
+#panel input[type=range] { width: 110px; vertical-align: middle; }
+#panel button { margin: 3px 4px 3px 0; }
+#panel hr { border: 0; border-top: 1px solid #444; margin: 6px 0; }
+#panel .title { font-weight: 600; margin-bottom: 4px; }
+#panel .keys { margin-top: 6px; font-size: 11px; }
+.dim { color: #999; font-weight: normal; }
+
+#hud { position: fixed; right: 8px; top: 8px; min-width: 300px; padding: 8px 10px; background: rgba(20, 20, 20, 0.85); border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; white-space: pre; }
+#hud .busy { color: #fc6; }
+#hud .warn { color: #fc6; }
+
+#status { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; border-radius: 4px; display: none; font-size: 14px; max-width: 70%; }
+#status.loading { display: block; background: #a80; color: #000; }
+#status.ready { display: block; background: #283; }
+#status.error { display: block; background: #a22; }
+#status.info { display: block; background: #333; }

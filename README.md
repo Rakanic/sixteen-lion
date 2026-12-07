@@ -22,7 +22,7 @@ paper is in `paper/` (Overleaf submodule).
 - `docs/renderer-spec.md`: plan and status of the Bistro renderer; `docs/bistro-inventory.md`: what the Bistro assets contain
 - `docs/proposal/`: copy of the original proposal page, for context
 - `configs/`: sweep definitions
-- `tools/`: data download, latent profiling, rounding experiment, decoder benchmark, Bistro inventory and renderer checks (`render_bistro.py`, `renderer_check.py`)
+- `tools/`: data download, latent profiling, rounding experiment, decoder benchmark, Bistro inventory and renderer checks (`render_bistro.py`, `renderer_check.py`, `bench_frame.py`), real-time viewer (`tools/viewer/`)
 - `out/`: run outputs (not tracked)
 
 ## Quick start
@@ -63,7 +63,21 @@ pixi run python tools/bistro_compare.py --fit out/bistro-v2 --out results/render
 pixi run python tools/bistro_videos.py
 ```
 
-`--source` is `original` | `original-stf` | `neural-ref` (PyTorch decode of the fits) | `neural-v1` | `neural-v2` | `neural-v2-fp16`.
-Python entry points: `sixteen.render.renderer.Renderer` (`render`, `accumulate`), `sixteen.render.neural_ref.neural_source`, and the
-decoders in `sixteen.decoder` (`CudaDecoder`, `CudaDecoderV2`). How the renderer and the decoders fit together:
+`--source` is any kind in `sixteen.render.decoders.SOURCE_KINDS`: `original` | `original-stf` | `neural-ref` (PyTorch decode of the
+fits) | `neural-v1` | `neural-v2` | `neural-v2-fp16` | `neural-v2-int8mlp` | `neural-<fmt>` for `fp16`, `mxint8`, `mxfp8`, `mxfp6`,
+`mxfp4`, `int8`, `int4` (unpack-path decoder; uses a per-format fit if present, else requantizes the NVFP4 fit as a labelled preview).
+`render_bistro.py` is seed-matched by default; `--realtime` uses the real-time decode path (each material decodes only its pixels).
+
+### Real-time viewer (browser, streamed from the GPU machine)
+
+```bash
+pixi run python tools/viewer/server.py --port 8765 --fit out/bistro-v2   # prints the ssh tunnel command and the URL
+pixi run python tools/bench_frame.py --sources original neural-v2 neural-mxfp8   # per-stage frame time at 1920x1080
+```
+
+Split-screen between any two sources, WASD + mouse camera, live per-stage GPU ms. Details: `tools/viewer/README.md`.
+
+Python entry points: `sixteen.render.renderer.Renderer` (`render`, `rasterize`, `accumulate`),
+`sixteen.render.decoders.build_source` (every texture source), `sixteen.render.neural_ref.neural_source` (the seed-matched v1/v2
+sources the comparison tools use), and the decoders in `sixteen.decoder` (`CudaDecoder`, `CudaDecoderV2`, `CudaDecoderFmt`). How the renderer and the decoders fit together:
 `docs/renderer-spec.md` §3 and §11.

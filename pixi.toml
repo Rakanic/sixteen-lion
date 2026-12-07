@@ -26,6 +26,7 @@ libcusolver-dev = "*"
 libcurand-dev = "*"
 libcufft-dev = "*"
 pyassimp = ">=5.2.5,<6"
+tornado = ">=6"
 
 [pypi-options]
 no-build-isolation = ["nvdiffrast"]
