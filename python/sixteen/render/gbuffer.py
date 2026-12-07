@@ -20,8 +20,17 @@ class Camera:
     far: float = 500.0
 
 
+def to_device(values, device, dtype=torch.float32):
+    """Small host constant -> device without a stream synchronization (pinned, non-blocking; same values as
+    torch.tensor(values, dtype=dtype, device=device), which waits for the stream on CUDA)."""
+    t = torch.tensor(values, dtype=dtype)
+    if torch.device(device).type != "cuda":
+        return t.to(device)
+    return t.pin_memory().to(device, non_blocking=True)
+
+
 def view_matrix(cam, device):
-    eye, tgt, up = (torch.tensor(v, dtype=torch.float32, device=device) for v in (cam.eye, cam.target, cam.up))
+    eye, tgt, up = (to_device(v, device) for v in (cam.eye, cam.target, cam.up))
     f = torch.nn.functional.normalize(tgt - eye, dim=0)
     s = torch.nn.functional.normalize(torch.linalg.cross(f, up), dim=0)
     u = torch.linalg.cross(s, f)
@@ -35,12 +44,14 @@ def proj_matrix(cam, W, H, device, jitter=(0.0, 0.0)):
     """OpenGL perspective; jitter (pixels) shifts the image by that much in x/y."""
     f = 1.0 / math.tan(math.radians(cam.fovy) / 2)
     n, fa = cam.near, cam.far
-    p = torch.zeros(4, 4, device=device)
-    p[0, 0], p[1, 1] = f * H / W, f
-    p[2, 2], p[2, 3], p[3, 2] = (fa + n) / (n - fa), 2 * fa * n / (n - fa), -1.0
-    p[0, 2] -= 2 * jitter[0] / W  # x_ndc = P00*x/(-z) - P02
-    p[1, 2] -= 2 * jitter[1] / H
-    return p
+    # built on the host (each entry rounded to float32 once, as the former per-element device assignments did) and
+    # uploaded without a stream synchronization
+    p = [[0.0] * 4 for _ in range(4)]
+    p[0][0], p[1][1] = f * H / W, f
+    p[2][2], p[2][3], p[3][2] = (fa + n) / (n - fa), 2 * fa * n / (n - fa), -1.0
+    p[0][2] -= 2 * jitter[0] / W  # x_ndc = P00*x/(-z) - P02
+    p[1][2] -= 2 * jitter[1] / H
+    return to_device(p, device)
 
 
 class SceneGPU:

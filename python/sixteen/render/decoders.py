@@ -40,6 +40,8 @@ Details (beyond the contract):
   (source.kernel_frame) is passed as the kernel's frame so materials stay decorrelated. Fitted pixels get alpha 1 (fits store no alpha; as
   neural-ref). Exact path: the atlas runs on every pixel (fitted pixels keep the original alpha), then each
   material decodes a full frame, exactly as MixedSourceV2.
+- sample_dense (v2 and unpack kinds, real-time path): the same values over all H * W pixels without any host sync,
+  for sixteen.render.realtime (binning on the device; decoders read their range through decode_range).
 - decode_ms sums CUDA events around each decoder launch only (not the gathers / scatters); reading it waits
   for the last launch, sample() itself adds no device sync beyond the binning (real-time path) or the per-material
   nonzero / pixel_id.max() (exact path). An empty pixel set returns empty tensors without launching anything.
@@ -98,6 +100,12 @@ class _Timed:
     def sample(self, uv, duv, mat, pixel_id, frame=0):
         return self.src.sample(uv, duv, mat, pixel_id, frame)
 
+    def sample_dense(self, uv, duv, mat, frame_t):
+        """Every screen pixel (see DecoderSource.sample_dense); no host sync, CUDA-graph capturable."""
+        from .realtime import atlas_dense
+
+        return atlas_dense(self.src, uv, duv, mat, frame_t)
+
     def __getattr__(self, name):  # atlas, mode, ... of the wrapped AtlasSource
         return getattr(self.src, name)
 
@@ -108,10 +116,13 @@ class DecoderSource:
     decoders: {scene material index: decoder object}; several indices may share one decoder object (one fit, several
     scene materials with the same textures): they form one group, decoded in one launch.
     call(decoder, uv [N, 2] top-down, frame) -> [N, 9].
+    call_range(decoder, uv, idx, rng, frame_t, frame_xor, out): the decoder's sync-free decode_range (None: the decoder
+    has none, and sample_dense is unavailable).
     """
 
-    def __init__(self, base, decoders, call, n_materials, exact_seeds=False, device="cuda"):
+    def __init__(self, base, decoders, call, n_materials, exact_seeds=False, device="cuda", call_range=None):
         self.base, self.decoders, self.call, self.exact_seeds = base, dict(decoders), call, exact_seeds
+        self.call_range = call_range
         self.mats = sorted(self.decoders)
         groups = {}
         for m in self.mats:
@@ -122,6 +133,16 @@ class DecoderSource:
             self.slot[torch.tensor(g, device=device)] = k
         self._group_t = [torch.tensor(g, device=device) for g in self.groups]
         self._events, self._ms = [], 0.0
+        # sample_dense: slot per (material + 1), invalid pixels (material -1) in their own slot after the unfitted one
+        k = len(self.groups)
+        assert k + 2 <= 256, "uint8 slots"
+        self._lut = torch.cat([torch.tensor([k + 1], device=device), self.slot]).to(torch.uint8)
+        self._bounds = torch.arange(k + 3, device=device).to(torch.uint8)
+        self._xor = [mix_frame(0, g[0]) for g in self.groups]
+
+    @property
+    def supports_dense(self):
+        return self.call_range is not None and not self.exact_seeds
 
     def kernel_frame(self, frame, material):
         """Frame value the real-time path passes to the kernel for `material` (mixed with its group's smallest index)."""
@@ -154,7 +175,8 @@ class DecoderSource:
         k_unfit = len(self.groups)
         slot = self.slot[mat]
         order = torch.argsort(slot, stable=True)  # stable: each group's pixels stay in raster order
-        counts = torch.bincount(slot, minlength=k_unfit + 1).tolist()  # the one host sync
+        # the one host sync (scatter_add, not bincount: bincount reads the maximum back first)
+        counts = torch.zeros(k_unfit + 1, dtype=torch.long, device=uv.device).scatter_add_(0, slot, torch.ones_like(slot)).tolist()
         tex = torch.empty(n, 9, device=uv.device)
         alpha = torch.ones(n, device=uv.device)
         uvt = torch.stack([uv[:, 0], 1.0 - uv[:, 1]], -1)  # texture rows run top-down
@@ -172,6 +194,48 @@ class DecoderSource:
             else:
                 g = self.groups[k]
                 tex[idx] = self._launch(self.decoders[g[0]], uvt[idx], mix_frame(frame, g[0])).clamp(0, 1)
+        return tex, alpha
+
+    def bins(self, mat):
+        """Device-side binning for sample_dense: slot [N] uint8 (group k; len(groups) = unfitted; len(groups) + 1 = no
+        hit), idx int32 [N] (pixels sorted by slot, raster order within a slot), rng int32 [len(groups) + 2, 2]
+        (offset, count) of each slot in idx. No host sync."""
+        slot = self._lut[mat + 1]
+        srt, order = torch.sort(slot, stable=True)  # stable: each group's pixels stay in raster order
+        b = torch.searchsorted(srt, self._bounds).int()
+        return slot, order.int(), torch.stack([b[:-1], b[1:] - b[:-1]], 1).contiguous()
+
+    def sample_dense(self, uv, duv, mat, frame_t):
+        """Every screen pixel, no host sync (CUDA-graph capturable): uv [N, 2] (scene convention), duv [N, 4], mat [N]
+        (-1 = no hit), all N = H * W pixels in raster order; frame_t: int32 [1] device tensor holding the frame.
+        -> tex [N, 9], alpha [N]; rows of pixels with mat -1 are unspecified.
+
+        Same values as sample() on the valid pixels (real-time path): one stable sort of the per-pixel slot (uint8;
+        invalid pixels sort last), device-side group bounds by searchsorted, then every decoder launches over a fixed
+        grid and reads its own range (decode_range: seeds = index in the group, frame mixed as kernel_frame), gathering
+        uv and scattering its output by the sort permutation; the unfitted range goes through the atlas the same way.
+        decode_ms: one event pair around all decoder launches (none while a CUDA graph is being captured)."""
+        from .realtime import atlas_dense
+
+        assert self.supports_dense, "sample_dense needs decoders with decode_range and the real-time path"
+        self._events, self._ms = [], 0.0
+        n = uv.shape[0]
+        k_unfit = len(self.groups)
+        slot, idx, rng = self.bins(mat)
+        tex = torch.empty(n, 9, device=uv.device)
+        alpha = torch.ones(n, device=uv.device)
+        uvt = torch.stack([uv[:, 0], 1.0 - uv[:, 1]], -1)  # texture rows run top-down
+        timed = not torch.cuda.is_current_stream_capturing()
+        if timed:
+            e0, e1 = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+            e0.record()
+        for k, g in enumerate(self.groups):
+            self.call_range(self.decoders[g[0]], uvt, idx, rng[k], frame_t, self._xor[k], tex)
+        if timed:
+            e1.record()
+            self._events.append((e0, e1))
+        mask = None if self.base.mode == "stf" else slot == k_unfit  # trilinear base: dense lookup, kept on unfitted pixels
+        atlas_dense(self.base, uv, duv, mat, frame_t, idx=idx, rng=rng[k_unfit], mask=mask, tex=tex, alpha=alpha)
         return tex, alpha
 
     def _sample_exact(self, uv, duv, mat, pixel_id, frame):
@@ -316,7 +380,8 @@ def build_source(renderer, scene, kind, fit_dir="out/bistro-v2", *, exact_seeds=
         n_i8 = sum(p["mlp_int8"] for p in per)
         layer1 = "FP4-direct" if fp4 else "FP16-unpack"
         i8 = f", INT8 layers 2-3 on {n_i8}" if n_i8 else ""
-        src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr, fp4=fp4, int8=int8), nmat, exact_seeds, device)
+        src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr, fp4=fp4, int8=int8), nmat, exact_seeds, device,
+                            call_range=lambda d, uv, idx, rng, ft, fx, out: d.decode_range(uv, idx, rng, ft, fx, out, fp4=fp4, int8=int8))
         return src, _info(kind, per, f"{kind}: CUDA decoder v2, NVFP4 latents, {layer1} layer 1{i8}; {len(per)} fits ({fit_dir}), {seeds}")
 
     # neural-<fmt>: unpack path
@@ -353,5 +418,6 @@ def build_source(renderer, scene, kind, fit_dir="out/bistro-v2", *, exact_seeds=
                         neural=float(lat + _mlp_fp16_bytes(model)), filter=model.filter, w1_fmt=model.w1_fmt, mlp_int8=bool(model.mlp_int8)))
     n_rq = sum(p["requantized"] for p in per)
     what = (f"requantized preview from NVFP4 fits ({n_rq} of {len(per)})" if n_rq else f"{len(per)} {fmt}-trained fits")
-    src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr), nmat, exact_seeds, device)
+    src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr), nmat, exact_seeds, device,
+                        call_range=lambda d, uv, idx, rng, ft, fx, out: d.decode_range(uv, idx, rng, ft, fx, out))
     return src, _info(kind, per, f"{kind}: unpack decoder, {fmt} latents, {what} ({fit_dir}), {seeds}")

@@ -11,11 +11,19 @@ CKPTS = sorted(ROOT.glob("out/*/*/m/*/nvfp4*/model.pt")) + sorted(ROOT.glob("out
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available() or not CKPTS, reason="needs CUDA and an NVFP4 checkpoint")
 
 
+def first_bilinear(paths):
+    """Decoder v1 runs bilinear models only; other fits (concat4, bilerp4) can sort first under out/."""
+    for p in paths:
+        if torch.load(p, weights_only=False, map_location="cpu")["cfg"].get("filter", "bilinear") == "bilinear":
+            return p
+    pytest.skip("needs a bilinear NVFP4 checkpoint")
+
+
 @pytest.fixture(scope="module")
 def dec():
     from sixteen.decoder import CudaDecoder
 
-    return CudaDecoder.from_checkpoint(CKPTS[0])
+    return CudaDecoder.from_checkpoint(first_bilinear(CKPTS))
 
 
 def test_packing_matches_quantizer(dec):

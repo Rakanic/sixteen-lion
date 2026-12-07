@@ -38,6 +38,14 @@ def _ext():
     )
 
 
+def _src_tag(path):
+    """Short hash of a kernel source: its build directory is per source version, so checkouts sharing out/build
+    (git worktrees) with different kernels don't rebuild over each other."""
+    import hashlib
+
+    return hashlib.sha1(pathlib.Path(path).read_bytes()).hexdigest()[:8]
+
+
 def _build_dir():
     d = ROOT / "out" / "build" / "ntc_decode"
     d.mkdir(parents=True, exist_ok=True)
@@ -192,7 +200,7 @@ def _ext_v2(min_blocks=1, prefetch=0):
     """min_blocks: blocks of 256 threads per SM the compiler must fit (caps registers per thread)."""
     from torch.utils.cpp_extension import load
 
-    name = f"ntc_decode_v2_mb{min_blocks}_pf{prefetch}"
+    name = f"ntc_decode_v2_{_src_tag(ROOT / 'cuda' / 'ntc_decode_v2.cu')}_mb{min_blocks}_pf{prefetch}"
     d = ROOT / "out" / "build" / name
     d.mkdir(parents=True, exist_ok=True)
     return load(
@@ -384,6 +392,23 @@ class CudaDecoderV2:
                                 self.int8 if int8 is None else bool(int8),
                                 torch.empty(0, device=uv.device) if footprint is None else footprint.float().contiguous())
 
+    def decode_range(self, uv, idx, rng, frame_t, frame_xor, out, clamp=True, fp4=True, int8=None, mode=None, blocks=None,
+                     min_blocks=1, prefetch=0):
+        """Real-time batched decode, no host sync: decodes the pixels idx[rng[0] : rng[0] + rng[1]] of uv [N, 2] into the
+        same rows of out [N, 9] (in place; other rows untouched), with kernel frame frame_t[0] ^ frame_xor.
+        idx int32 [N], rng int32 [2] and frame_t int32 [1] live on the device. Pixel p of the range gets exactly
+        self(uv[idx[off:off + cnt]], frame)[p] (seeded with p), clamped to [0, 1] if clamp (as .clamp(0, 1))."""
+        if mode is None:
+            mode = ("fp4x2" if self.terms == 2 else "fp4") if fp4 else "fp16"
+        assert mode not in ("fp4", "fp4x2") or {"fp4": 1, "fp4x2": 2}[mode] == self.terms, "mode does not match the model"
+        g0, g1 = self.grids
+        _ext_v2(min_blocks, prefetch).decode_range(
+            g0["codes"], g0["scales"], g0["gscale"], g0["w"], g0["h"], g1["codes"], g1["scales"], g1["gscale"], g1["w"], g1["h"],
+            self.W, self.H, uv, idx, rng, frame_t, int(frame_xor), out, bool(clamp), self.w1_fp4, self.w1_sf, self.w1_fp16,
+            self.w1_pe, self.w23, self.bias, self.k_t, self.MODES[mode], blocks or self.blocks, self.bilerp, self.w23_i8,
+            self.i8_cs, self.sa[0], self.sa[1], self.int8 if int8 is None else bool(int8))
+        return out
+
     def stf_centers(self, uv, frame=0, footprint=None):
         """Texel centers picked by the kernel's output-space STF (bit-exact)."""
         s0, _ = pixel_seeds(uv.shape[0], frame, uv.device)
@@ -405,9 +430,10 @@ FMT_IDS = {"fp16": 0, "mxint8": 1, "mxfp8": 2, "mxfp6": 3, "mxfp4": 4, "int8": 5
 def _ext_fmt():
     from torch.utils.cpp_extension import load
 
-    d = ROOT / "out" / "build" / "ntc_decode_fmt"
+    name = f"ntc_decode_fmt_{_src_tag(ROOT / 'cuda' / 'ntc_decode_fmt.cu')}"
+    d = ROOT / "out" / "build" / name
     d.mkdir(parents=True, exist_ok=True)
-    return load(name="ntc_decode_fmt", sources=[str(ROOT / "cuda" / "ntc_decode_fmt.cu")], extra_cflags=["-O3", "-std=c++20"],
+    return load(name=name, sources=[str(ROOT / "cuda" / "ntc_decode_fmt.cu")], extra_cflags=["-O3", "-std=c++20"],
                 extra_cuda_cflags=["-O3", "-std=c++20", "-gencode=arch=compute_120a,code=sm_120a", "--use_fast_math"],
                 build_directory=str(d), verbose=False)
 
@@ -518,6 +544,15 @@ class CudaDecoderFmt:
         return _ext_fmt().decode(FMT_IDS[self.fmt], a["codes"], a["scales"], a["ch"], a["w"], a["h"],
                                  b["codes"], b["scales"], b["ch"], b["w"], b["h"], self.W, self.H, uv.contiguous(), int(frame),
                                  self.w1, self.pe, self.w23, self.bias, self.model.filter == "bilerp4", blocks or self.blocks)
+
+    def decode_range(self, uv, idx, rng, frame_t, frame_xor, out, clamp=True, blocks=None):
+        """Real-time batched decode, no host sync (see CudaDecoderV2.decode_range)."""
+        a, b = self.grids
+        _ext_fmt().decode_range(FMT_IDS[self.fmt], a["codes"], a["scales"], a["ch"], a["w"], a["h"],
+                                b["codes"], b["scales"], b["ch"], b["w"], b["h"], self.W, self.H, uv, idx, rng, frame_t,
+                                int(frame_xor), out, bool(clamp), self.w1, self.pe, self.w23, self.bias,
+                                self.model.filter == "bilerp4", blocks or self.blocks)
+        return out
 
     def stf_centers(self, uv, frame=0):
         s0, _ = pixel_seeds(uv.shape[0], frame, uv.device)
