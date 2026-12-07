@@ -316,6 +316,11 @@ class LodDecoderSource(DecoderSource):
         self.wh = torch.tensor(wh + [(1.0, 1.0)], device=device)
         self.last_launches, self.last_counts = 0, []
 
+    @property
+    def supports_dense(self):
+        # The inherited sample_dense decodes level 0 only; the real-time viewer falls back to sample() for this source.
+        return False
+
     def bins(self, uv, duv, mat, pixel_id, frame=0):
         """-> (key [N] launch index per pixel, len(launches) = unfitted; order: stable argsort of key; counts per key)."""
         from .sources import footprint_lod, level_uniform, stochastic_level

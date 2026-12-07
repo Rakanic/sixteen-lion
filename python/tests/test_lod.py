@@ -310,6 +310,9 @@ def test_build_source_lod_kinds(rig, tmp_path):
     assert info["bytes"]["neural"] > info["bytes"]["neural_level0"] > 0
     lv = lod.levels[lod.mats[0]]
     assert (lv[1].W, lv[3].W) == (lv[0].W >> 1, lv[0].W >> 3)
+    from sixteen.render.realtime import supports_dense
+
+    assert not supports_dense(lod)  # level 0 only in the inherited dense path: the viewer must use sample()
     tex, alpha = lod.sample(px["uv"], px["duv"], px["mat"], px["pid"], 2)
     assert torch.isfinite(tex).all() and tex.min() >= 0 and tex.max() <= 1 and lod.decode_ms > 0 and lod.last_launches >= 2
     # unfitted pixels are original-lod
