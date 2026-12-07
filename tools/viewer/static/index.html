@@ -33,7 +33,30 @@
   <label>Stream scale <select id="scale"></select></label>
   <label>JPEG quality <input id="quality" type="range" min="30" max="95" step="5" value="80"> <span id="quality-v">80</span></label>
   <label><input id="hud-on" type="checkbox" checked> HUD (H)</label>
-  <div class="dim keys">WASD move, Q/E down/up, Shift faster, drag to look (or Mouse look / L, Esc to release), R reset, H HUD, P panel</div>
+  <label><input id="score-on" type="checkbox"> Scoreboard (M)</label>
+  <div class="dim keys">WASD move, Q/E down/up, Shift faster, drag to look (or Mouse look / L, Esc to release), R reset, H HUD, P panel, M scoreboard</div>
+</div>
+
+<div id="score" style="display: none">
+  <div class="score-head">
+    <span class="title">Scoreboard</span> <span class="dim">every source used this session, deltas vs <span id="score-base">neural-v2</span> (nvfp4)</span>
+    <label>Reference <select id="score-ref"></select></label>
+    <label>FLIP every <select id="score-every"></select> frame(s)</label>
+    <button id="score-reset" title="clear the accuracy and speed statistics (memory stays)">Reset stats</button>
+    <button id="score-export" title="download the table as JSON">Export JSON</button>
+    <button id="score-collapse" title="hide / show the table (measuring continues)">&#x2013;</button>
+  </div>
+  <div id="score-body">
+    <div id="score-cost" class="dim"></div>
+    <table id="score-table"></table>
+    <div id="score-notes" class="warn"></div>
+    <div class="caveat dim">GPU shared with other jobs: ms and fps are noisy, compare them live side by side, not as benchmarks; frame ms mostly excludes the
+      scoreboard's own work (shown above the table), stream fps includes it. FLIP: LDR FLIP of the TAA-resolved 8-bit frames against the chosen reference (same raster, jitter and
+      TAA), "fit" = pixels of fitted (neural) materials only, running mean pixel-weighted over measured frames; real-time seeds, so higher than the
+      paper's seed-matched numbers. Deltas vs nvfp4 compare like with like only if both rows were measured over similar views.
+      <span class="warn">requantized preview</span> rows decode NVFP4-trained latents requantized to that format: their accuracy is NOT that format's
+      own trained model.</div>
+  </div>
 </div>
 
 <div id="hud"></div>

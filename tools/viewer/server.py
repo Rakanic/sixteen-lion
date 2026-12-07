@@ -29,6 +29,12 @@ The header lists the parts (name, offset, length, size, first column x0). Split 
 While the camera moves each side is cropped to divider +- --split-margin (the browser keeps older pixels outside);
 frames before idling, frozen frames and frames after a source / view / camera jump carry both sides in full.
 The FLIP view sends one image, "flip"; single-source views send "left" or "right".
+
+Scoreboard (scoreboard.py, README "Scoreboard"): while a client has it open, the render thread measures each displayed
+side against a reference source (FLIP on the GPU over fitted pixels and all pixels; the reference from the other side
+when it shows that kind, else a hidden extra side with its own TAA, rendered every frame under TAA), after the frame's
+copies, reads the sums back with a later event (polled with query(), no blocking wait) and sends a JSON "scoreboard"
+message at most every SCORE_PERIOD s. Side / frame GPU ms of every frame feed the speed columns either way.
 """
 
 import argparse
@@ -84,6 +90,7 @@ try:
     import fastjpeg  # noqa: E402
 except Exception:  # noqa: BLE001
     fastjpeg = None
+from scoreboard import BASELINE, Scoreboard  # noqa: E402
 
 PROTO = 2
 # render(timing="events"): per-stage CUDA events (texture / shade) without host syncs. Older renderers treat any truthy
@@ -98,7 +105,11 @@ FLIP_MAXES = (0.25, 0.5, 1.0)
 NO_RENDER = {"seq", "t", "divider"}  # inputs that never need a new frame (the browser composites the divider)
 AUTO_INFLIGHT_RATIO = 0.3  # auto inflight: 1 frame while send -> ack < this fraction of snapshot -> send
 MCU = 16  # JPEG block size at 4:2:0: split crops start / end on it
-NOT_VISUAL = ("quality", "scale", "divider", "flip_max")  # need a new frame, but no TAA reset / settle restart
+NOT_VISUAL = ("quality", "scale", "divider", "flip_max",  # need a new frame, but no TAA reset / settle restart
+              "scoreboard", "reference", "every", "reset_stats")
+EVERIES = (1, 2, 4, 8, 16)  # scoreboard: FLIP measured on every Nth frame (choices offered by the page)
+TAA_WARMUP = 32  # scoreboard: FLIP only once both images' TAA histories are this many frames old (0.9^32 = 3%)
+SCORE_PERIOD = 0.25  # s between scoreboard messages (<= 4 Hz)
 
 
 def preset_dict(cams):
@@ -156,6 +167,10 @@ def validate_state(msg, presets):
         "quality": lambda v: int(clamp(round(v), 1, 95)) if _num(v) else None,
         "scale": lambda v: nearest(v, SCALES) if _num(v) else None,
         "flip_max": lambda v: nearest(v, FLIP_MAXES) if _num(v) else None,
+        "scoreboard": lambda v: v if isinstance(v, bool) else None,
+        "reference": lambda v: v if isinstance(v, str) and v in decoders.SOURCE_KINDS else None,
+        "every": lambda v: int(clamp(round(v), 1, 64)) if _num(v) else None,
+        "reset_stats": lambda v: int(v) if _num(v) else None,
         "pose": lambda v: dict(eye=[clamp(float(x), -1e4, 1e4) for x in v["eye"]], yaw=float(v["yaw"]), pitch=clamp(float(v["pitch"]), -1.5, 1.5))
         if isinstance(v, dict) and isinstance(v.get("eye"), list) and len(v["eye"]) == 3 and all(map(_num, v["eye"]))
         and _num(v.get("yaw")) and _num(v.get("pitch")) else None,
@@ -312,6 +327,7 @@ class Shared:
             left="original", right="neural-v2", view="split", divider=0.5,
             taa=True, ambient=0.3, freeze=False, size=args.size_name, quality=args.quality,
             scale=args.scale, flip_max=0.5,
+            scoreboard=False, reference=args.reference, every=args.every, reset_stats=0,
         )
         self.max_inflight = args.inflight  # 0 = auto, per client (ViewerSocket.limit)
         self.frame_ms = None  # EMA of snapshot -> send, for the auto inflight limit
@@ -353,6 +369,7 @@ class Job:
         self.header, self.ms = {}, {}
         self.header_extra = {}
         self.x0 = {}  # part name -> first column (stream px) of a cropped split side
+        self.t_ship = None  # perf_counter when the message was handed to the IOLoop (None: dropped)
 
     def release(self, pool):
         for t in self.host.values():
@@ -550,6 +567,14 @@ class RenderThread(threading.Thread):
         self.pinned = PinnedPool()
         self.encoder = Encoder(self)
         self.flip_cpu = FlipCPU(self)
+        # scoreboard (render thread only): bookkeeping, frames whose metrics are still on the GPU, TAA ages
+        self.score = Scoreboard()
+        self.score_pending = collections.deque()
+        self.score_ship = collections.deque()  # (job, kinds on screen) until the job is delivered or dropped: stream rate
+        self.score_lut = {}  # (kind, fitted indices) -> bool [n_materials] on the GPU
+        self.age = {"left": 0, "right": 0, "ref": 0}  # frames since each TAA history was reset ("ref": hidden reference)
+        self.ref_last = None  # (kind, taa) of the hidden reference rendered in the previous frame, or None
+        self.score_baseline_done = False
 
     # ---- messages to clients (always through the IOLoop)
     def broadcast(self, msg):
@@ -568,6 +593,7 @@ class RenderThread(threading.Thread):
             off += len(data)
         job.ms["server"] = (time.perf_counter() - job.t0) * 1e3  # snapshot -> ready to send
         job.header.update(parts=meta, bytes=off, ms=job.ms)
+        job.t_ship = time.perf_counter()
         self.loop.add_callback(Server.deliver, self.sh, job, b"".join(d for _, d in parts))
 
     # ---- sources
@@ -587,6 +613,7 @@ class RenderThread(threading.Thread):
             traceback.print_exc()
             return None, f"{kind}: {type(e).__name__}: {e}"
         self.sources[kind] = (src, info_summary(kind, info))
+        self.score.set_info(kind, self.sources[kind][1], (info or {}).get("per_material"))
         self.evict()
         self.status(f"{kind} ready ({time.perf_counter() - t:.1f} s)", "ready")
         return self.sources[kind], None
@@ -620,6 +647,209 @@ class RenderThread(threading.Thread):
             self.status(err, "error")
         return got
 
+    # ---- scoreboard (render thread; see scoreboard.py and README "Scoreboard")
+    def score_baseline(self):
+        """NVFP4 baseline bytes and the fit directory's fitted materials, from the checkpoints on the CPU (no decoders
+        built; ~0.6 s for 14 fits). A built neural-v2's info bytes take precedence (same numbers)."""
+        self.score_baseline_done = True
+        try:
+            from sixteen.render.neural_ref import load_all_fits
+
+            fits = load_all_fits(self.scene, self.args.fit, "cpu", target=False, decode=False)
+            if not fits:
+                raise FileNotFoundError(f"no NVFP4 fits in {self.args.fit}")
+            self.score.set_baseline_from_checkpoints(
+                neural=sum(decoders._nvfp4_bytes(f["model"]) for f in fits), bc_top=sum(decoders.bc_top_bytes(f["stem"]) for f in fits),
+                fits=len(fits), fitted=[i for f in fits for i in f["indices"]])
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            if self.score.baseline is None:
+                self.score.baseline = dict(error=f"baseline bytes unavailable: {type(e).__name__}: {e}")
+
+    def score_ref_source(self, snap):
+        """Built reference source, or None after reverting the reference setting (build failed)."""
+        ref = snap["reference"]
+        got, err = self.get_source(ref)
+        if got is not None:
+            return got
+        fallback = "original-stf" if ref != "original-stf" else "original"
+        with self.sh.cond:
+            reverted = self.sh.state["reference"] == ref
+            if reverted:
+                self.sh.state["reference"] = fallback
+        if reverted:
+            self.broadcast(dict(type="state", state={"reference": fallback}))
+        self.status(f"scoreboard reference: {err}", "error")
+        return None
+
+    def score_mask(self, kind, gbuf):
+        """[H, W] bool, rows top-down (as the display images): pixels of the materials counted as fitted for `kind`."""
+        fitted = tuple(self.score.fitted(kind))
+        lut = self.score_lut.get(fitted)
+        if lut is None:
+            lut = torch.zeros(len(self.scene.materials), dtype=torch.bool, device=gbuf["mat"].device)
+            if fitted:
+                lut[torch.tensor(fitted, device=lut.device)] = True
+            self.score_lut[fitted] = lut
+        return (lut[gbuf["mat"].clamp(min=0)] & gbuf["valid"]).flip(0)
+
+    def score_plan(self, snap, prev, need, srcs, dense, reset_all, reset_sides):
+        """Which displayed side is measured against which image this frame: the other displayed side when it shows the
+        reference kind, else a hidden reference side (realtime path only). Also resets the hidden side's TAA in step
+        with the measured sides, so both histories cover the same frames and jitter offsets."""
+        ref = snap["reference"]
+        if snap["reset_stats"] != self.score.reset_seen:
+            self.score.reset_seen = snap["reset_stats"]
+            self.score.reset_stats()
+        kick = prev is None or not prev["scoreboard"] or prev["reference"] != ref or prev["reset_stats"] != snap["reset_stats"]
+        if kick:
+            # restart the settle count (not the TAA): a still view keeps rendering long enough to be measured
+            self.static = 0
+            if not self.score_baseline_done:
+                self.status("scoreboard: reading the NVFP4 checkpoints for the baseline bytes…", "loading")
+                self.score_baseline()
+                self.status("scoreboard ready", "ready")
+            if flip_gpu() is None:
+                flip_gpu(retry=True)
+        notes = []
+        pairs = []
+        if flip_gpu() is None:
+            notes.append(f"sixteen.flip_torch unavailable ({_flip_gpu['err']}): no accuracy numbers")
+        else:
+            for s in need:
+                other = next((o for o in need if o != s and snap[o] == ref), None)
+                if other is not None:
+                    pairs.append((s, other))
+                elif not (snap[s] == ref and len(need) > 1):  # (the reference shown next to another source: not measured)
+                    pairs.append((s, "ref"))
+        hidden = any(rs == "ref" for _, rs in pairs)
+        ref_src = None
+        if hidden and not dense:
+            notes.append("the hidden reference side needs the realtime render path: only on-screen pairs are measured")
+            hidden = False
+        if hidden:
+            ref_src = self.score_ref_source(snap)
+            if ref_src is not None and not supports_dense(ref_src[0]):
+                notes.append(f"reference {ref} has no realtime path: pick another reference")
+                ref_src = None
+            hidden = ref_src is not None
+        if not hidden:
+            pairs = [p for p in pairs if p[1] != "ref"]
+        else:
+            key = (ref, bool(snap["taa"]))
+            if reset_all or self.ref_last != key or any(s in reset_sides for s, rs in pairs if rs == "ref"):
+                self.rtaa["ref"].reset()
+                self.age["ref"] = 0
+        self.score.notes = notes
+        return dict(kick=kick, ref=ref, pairs=pairs, hidden=hidden, ref_src=ref_src, tick=self.frame_id % snap["every"] == 0)
+
+    def score_frame(self, snap, job, plan, need, W, H, disp_f, view_err, gbuf):
+        """Queue this frame's metric work after its copies; the numbers are folded by score_poll once complete."""
+        on_screen = {s: snap[s] for s in need}
+        for k in on_screen.values():
+            self.score.mark_used(k)
+        rec = dict(job=job, on_screen=on_screen, t=job.t0, captured=bool(job.header_extra.get("captured")), ref=None,
+                   ref_ev=None, flip_ev=None, host=None, pairs=[], n_all=float(W * H))
+        hdr = None
+        if plan is None:
+            self.ref_last = None
+        else:
+            ref, taa_on = plan["ref"], bool(snap["taa"])
+            ref_img = None
+            # with TAA the hidden reference renders every frame (its history must cover the same frames and jitter
+            # offsets as the measured side's); without TAA only on measured frames
+            if plan["hidden"] and (taa_on or plan["tick"]):
+                cap = self.rt.captures
+                ref_img = self.rt.side(plan["ref_src"][0], taa=self.rtaa["ref"] if taa_on else None)
+                self.age["ref"] += 1
+                rec["ref"] = ref
+                # the side's own events (around its graph replay, as the displayed sides' "side" ms); a capture is no timing
+                evs = getattr(self.rt, "_side_ev", None)
+                rec["ref_ev"] = evs[-1] if evs and self.rt.captures == cap else None
+                self.ref_last = (ref, taa_on)
+            else:
+                self.ref_last = None
+            warm = lambda side: not taa_on or self.age[side] >= TAA_WARMUP
+            ft = flip_gpu()
+            measured, stats = [], []
+            if ft is not None and (plan["tick"] or view_err is not None):
+                f0 = torch.cuda.Event(enable_timing=True)
+                f0.record()
+                for s, rs in plan["pairs"]:
+                    reuse = view_err is not None and (s, rs) == ("right", "left")  # the FLIP view's own map: free
+                    if (rs == "ref" and ref_img is None) or not (warm(s) and warm(rs)) or not (plan["tick"] or reuse):
+                        continue
+                    if reuse:
+                        err = view_err
+                    else:
+                        err = ft.flip_error(ref_img.float() / 255 if rs == "ref" else disp_f(rs), disp_f(s))
+                    m = self.score_mask(snap[s], gbuf)
+                    d = torch.float64
+                    stats.append(torch.stack([(err * m).sum(dtype=d), m.sum(dtype=d), err.sum(dtype=d)]))
+                    measured.append((snap[s], s, rs))
+                if stats:
+                    dev_stats = torch.stack(stats)
+                    host = torch.empty(dev_stats.shape, dtype=torch.float64, pin_memory=True)
+                    host.copy_(dev_stats, non_blocking=True)
+                    f1 = torch.cuda.Event(enable_timing=True)
+                    f1.record()
+                    rec.update(host=host, flip_ev=(f0, f1), pairs=[(k, ref) for k, _, _ in measured])
+            hdr = dict(reference=ref, hidden=rec["ref"], every=snap["every"], measured=[[s, rs] for _, s, rs in measured],
+                       pairs=[list(p) for p in plan["pairs"]])
+        rec["done"] = torch.cuda.Event()
+        rec["done"].record()
+        self.score_pending.append(rec)
+        while len(self.score_pending) > 64:  # (cannot happen while frames complete; bounded anyway)
+            self.score_pending.popleft()
+        return hdr
+
+    def score_poll(self):
+        """Fold the metrics of completed frames (event.query(): never waits)."""
+        el = lambda ev: ev[0].elapsed_time(ev[1]) if ev else None
+        while self.score_pending and self.score_pending[0]["done"].query():
+            rec = self.score_pending.popleft()
+            try:
+                m = rec["job"].gpu_ms()
+            except RuntimeError:
+                m = {}
+            cap = rec["captured"]
+            for side, kind in rec["on_screen"].items():
+                sm = m.get(side) or {}
+                side_ms = sm.get("side")
+                if side_ms is None and any(k in sm for k in ("texshade", "taa")):  # Renderer.render path
+                    side_ms = sm.get("texshade", 0.0) + sm.get("taa", 0.0)
+                self.score.add_speed(kind, None if cap else side_ms, sm.get("decode"), None if cap else m.get("gpu_total"))
+            ref_ms, flip_ms = el(rec["ref_ev"]), el(rec["flip_ev"])
+            if ref_ms is not None:
+                self.score.add_speed(rec["ref"], ref_ms, hidden=True)
+            self.score.add_cost(ref_ms, flip_ms)
+            if rec["host"] is not None:
+                for (kind, ref), (sf, nf, sa) in zip(rec["pairs"], rec["host"].tolist()):
+                    self.score.add_flip(kind, ref, sf, nf, sa, rec["n_all"])
+            self.score_ship.append((rec["job"], list(rec["on_screen"].values())))
+            rec["job"] = None
+        # rate of frames actually handed to the clients (frames replaced by a newer one in the encoder do not count)
+        while self.score_ship and self.score_ship[0][0].done_once:
+            job, kinds = self.score_ship.popleft()
+            if job.t_ship is not None:
+                for kind in kinds:
+                    self.score.add_speed(kind, t=job.t_ship)
+        while len(self.score_ship) > 64:
+            self.score_ship.popleft()
+
+    def score_send(self, snap, force=False):
+        """Scoreboard message to the clients, at most every SCORE_PERIOD s and only when something changed."""
+        if not snap.get("scoreboard"):
+            return
+        now = time.time()
+        if not force and (now - self.score.t_sent < SCORE_PERIOD or not self.score.changed):
+            return
+        self.score.t_sent, self.score.changed = now, False
+        on_screen = {s: snap[s] for s in SIDES_OF[snap["view"]]}
+        ft = flip_gpu()
+        self.broadcast(self.score.message(snap["reference"], snap["every"], on_screen, self.ref_last[0] if self.ref_last else None,
+                                          bool(snap["taa"]), "sixteen.flip_torch (GPU)" if ft is not None else None))
+
     # ---- main loop
     def ready(self):
         """Under sh.cond: should a frame start now?"""
@@ -636,7 +866,7 @@ class RenderThread(threading.Thread):
             self.r = Renderer(self.scene)
             if RealtimeRenderer is not None and not self.args.no_realtime:
                 self.rt = RealtimeRenderer(self.r, graphs=True, max_graphs=8, fused_shade=True)
-                self.rtaa = {"left": RealtimeTAA(alpha=0.1), "right": RealtimeTAA(alpha=0.1)}
+                self.rtaa = {"left": RealtimeTAA(alpha=0.1), "right": RealtimeTAA(alpha=0.1), "ref": RealtimeTAA(alpha=0.1)}
             props = torch.cuda.get_device_properties(self.args.gpu)
             self.gpu_uuid = str(getattr(props, "uuid", "") or "")
             self.loop.add_callback(Server.set_gpu, self.sh, props.name, self.gpu_uuid)
@@ -649,16 +879,24 @@ class RenderThread(threading.Thread):
         self.flip_cpu.start()
         while True:
             with self.sh.cond:
-                self.sh.cond.wait_for(lambda: self.sh.stop or self.ready(), timeout=1.0)
+                self.sh.cond.wait_for(lambda: self.sh.stop or self.ready(), timeout=SCORE_PERIOD if (self.score_pending or self.score_ship) else 1.0)
                 if self.sh.stop:
                     return
-                if not self.ready():
-                    continue
-                snap = copy.deepcopy(self.sh.state)
-                # the newest input of each connection that this snapshot includes, captured under the same lock
-                echo = {c: (c.in_seq, c.in_t) for c in self.sh.clients}
-                self.sh.dirty = False
-                self.sh.pipe += 1
+                idle = not self.ready()
+                if not idle:
+                    snap = copy.deepcopy(self.sh.state)
+                    # the newest input of each connection that this snapshot includes, captured under the same lock
+                    echo = {c: (c.in_seq, c.in_t) for c in self.sh.clients}
+                    self.sh.dirty = False
+                    self.sh.pipe += 1
+            if idle:  # fold the metrics of the last frames and send them (no frame message carries them now)
+                try:
+                    self.score_poll()
+                    if self.prev is not None:
+                        self.score_send(self.prev)
+                except Exception:  # noqa: BLE001
+                    traceback.print_exc()
+                continue
             job = Job(self.sh, echo)
             try:
                 self.render_one(snap, job)
@@ -677,7 +915,10 @@ class RenderThread(threading.Thread):
         r, view = self.r, snap["view"]
         prev = self.prev
         need = SIDES_OF[view]
-        self.keep = tuple(snap[s] for s in need) + ((prev["left"], prev["right"]) if prev else ())
+        self.score_poll()
+        score_on = bool(snap["scoreboard"])
+        self.keep = (tuple(snap[s] for s in need) + ((prev["left"], prev["right"]) if prev else ())
+                     + ((snap["reference"],) if score_on else ()))
         srcs = {}
         for side in need:
             fallback = prev[side] if prev else "original"
@@ -697,13 +938,17 @@ class RenderThread(threading.Thread):
         changed = prev is None or visual(snap) != visual(prev)
         reset_all = prev is None or any(snap[k] != prev[k] for k in ("size", "teleport", "taa", "preset")) or dense != self.prev_dense
         self.prev_dense = dense
+        reset_sides = set()
         for side in ("left", "right"):
             rendered_last = prev is not None and side in SIDES_OF[prev["view"]]
             if reset_all or not rendered_last or snap[side] != prev[side] or self.taa[side] is None:
                 self.taa[side] = TAA(alpha=0.1)
                 if side in self.rtaa:
                     self.rtaa[side].reset()
+                self.age[side] = 0
+                reset_sides.add(side)
         self.static = 0 if changed else self.static + 1
+        plan = self.score_plan(snap, prev, need, srcs, dense, reset_all, reset_sides) if score_on else None
         if not snap["freeze"] and prev is not None:
             self.frame += 1
         self.prev = snap
@@ -760,12 +1005,14 @@ class RenderThread(threading.Thread):
             disp_f = lambda side: disp[side]
             disp_8 = lambda side, w, h: to8(disp[side], w, h)
 
-        imgs, flip_info = {}, None
+        for side in need:
+            self.age[side] += 1
+        imgs, flip_info, view_err = {}, None, None
         if view == "flip":
             dl, dr = disp_f("left"), disp_f("right")
             if use_gpu_flip:
                 ft = flip_gpu()
-                err = ft.flip_error(dl, dr)
+                err = view_err = ft.flip_error(dl, dr)
                 vmax = float(snap["flip_max"])
                 m8 = ft.magma_rgb(err, vmax)
                 imgs["flip"] = to8(m8.float() / 255, sw, sh_) if (sw, sh_) != (W, H) else m8.contiguous()
@@ -802,6 +1049,9 @@ class RenderThread(threading.Thread):
             mean_host.copy_(flip_info.pop("mean"), non_blocking=True)
             flip_info["mean_host"] = mean_host
         mark("copy")  # the encoder waits for this event
+        # scoreboard: hidden reference side, FLIP sums and their readback, queued after the frame's copies so the
+        # encoder (which waits for "copy") never waits for them
+        score_hdr = self.score_frame(snap, job, plan, need, W, H, disp_f, view_err, self.rt.gb() if dense else gb)
 
         self.frame_id += 1
         job.ms["submit"] = (time.perf_counter() - job.t0) * 1e3  # render thread CPU wall (incl. the host syncs)
@@ -812,6 +1062,8 @@ class RenderThread(threading.Thread):
         )
         if flip_info is not None:
             job.header["flip_pending"] = flip_info
+        if score_hdr is not None:
+            job.header["score"] = score_hdr
         if view != "split":
             with self.sh.cond:
                 self.sh.split_full = False
@@ -821,6 +1073,7 @@ class RenderThread(threading.Thread):
             self.flip_cpu.submit(job)
         else:
             self.encoder.submit(job)
+        self.score_send(snap, force=bool(plan and plan["kick"]))
 
 
 class Server:
@@ -1012,6 +1265,9 @@ def main():
     ap.add_argument("--no-realtime", action="store_true", help="always Renderer.render (not sixteen.render.realtime)")
     ap.add_argument("--left", default="original", choices=decoders.SOURCE_KINDS)
     ap.add_argument("--right", default="neural-v2", choices=decoders.SOURCE_KINDS)
+    ap.add_argument("--reference", default="original-stf", choices=decoders.SOURCE_KINDS,
+                    help="scoreboard: initial reference source for FLIP (also in the page)")
+    ap.add_argument("--every", type=int, default=4, help="scoreboard: FLIP on every Nth frame (also in the page)")
     ap.add_argument("--gpu", type=int, default=0, help="CUDA device index (after CUDA_VISIBLE_DEVICES)")
     ap.add_argument("--cache", type=int, default=4, help="built sources kept on the GPU (LRU)")
     ap.add_argument("--token", default=None, help="WebSocket access token (default: random; '' disables)")
@@ -1019,6 +1275,7 @@ def main():
     args = ap.parse_args()
     args.size_name = {"1280x720": "720p", "1920x1080": "1080p"}[args.size]
     args.inflight = max(0, args.inflight)
+    args.every = max(1, min(64, args.every))
     token = secrets.token_urlsafe(9) if args.token is None else args.token
     # threads hand the GIL over every 1 ms instead of 5: the IOLoop and the encoder wait less behind the render thread
     sys.setswitchinterval(0.001)
@@ -1030,7 +1287,7 @@ def main():
     sh.state.update(left=args.left, right=args.right)
     hello = dict(type="hello", proto=PROTO, kinds=list(decoders.SOURCE_KINDS), cameras=preset_dict(presets), sizes=list(SIZES),
                  views=list(VIEWS), scales=list(SCALES), flip_maxes=list(FLIP_MAXES), scene=args.scene, fit=args.fit,
-                 max_inflight=args.inflight, unavailable=unavailable_kinds(args.fit))
+                 max_inflight=args.inflight, unavailable=unavailable_kinds(args.fit), everies=list(EVERIES), baseline=BASELINE)
 
     static = HERE / "static"
     app = tornado.web.Application([

@@ -30,6 +30,9 @@ let needDraw = false;
 const keys = new Set();
 const recv = [];           // [time, bytes] of frames drawn in the last second
 let latNew = null, latOld = null, rtt = null, lastStats = null, gpu = null;
+let lastScore = null;      // newest scoreboard message (server rows)
+const streamFps = {};      // kind -> [stream fps samples (1 per s) while that kind was on screen], last 60
+let lastFrameAt = 0;
 let statusTimer = null;
 
 const v2 = () => !!(hello && hello.proto >= 2);
@@ -89,6 +92,7 @@ function onJson(msg) {
     case "frame": pendingStats = msg; break;
     case "gpu": gpu = msg; break;
     case "pong": rtt = performance.now() - msg.t; break;
+    case "scoreboard": lastScore = msg; renderScore(); break;
   }
 }
 
@@ -102,6 +106,7 @@ function resizeCanvas(w, h) {
 // a drawn frame: stream fps, bandwidth and input->frame latency (st.seq: newest input of ours the frame includes)
 function frameDrawn(st, bytes) {
   const now = performance.now();
+  lastFrameAt = now;
   recv.push([now, bytes]);
   while (recv.length && recv[0][0] < now - 1000) recv.shift();
   lastStats = st;
@@ -223,6 +228,18 @@ function initFromHello(msg) {
   fillSelect($("viewmode"), v2() ? msg.views : ["split", "left"], VIEW_LABELS);
   fillSelect($("scale"), v2() ? msg.scales.map(String) : ["1"]);
   fillSelect($("flipmax"), v2() ? msg.flip_maxes.map(String) : ["0.5"]);
+  const scoreOk = v2() && msg.everies && "scoreboard" in msg.state;  // (older servers have no scoreboard)
+  $("score-on").disabled = !scoreOk;
+  if (scoreOk) {
+    fillSelect($("score-ref"), msg.kinds);
+    markUnavailable($("score-ref"), msg.unavailable);
+    fillSelect($("score-every"), msg.everies.map(String));
+    $("score-base").textContent = msg.baseline || "neural-v2";
+    if (new URLSearchParams(location.search).get("scoreboard") === "1" && !state.scoreboard) {
+      state.scoreboard = true;
+      sendState({ scoreboard: true });
+    }
+  }
   $("scale").disabled = !v2();
   if (!pose) pose = msg.state.pose;  // keep our pose across reconnects
   else poseDirty = true;
@@ -245,6 +262,14 @@ function syncControls() {
   $("size").value = state.size;
   $("quality").value = state.quality;
   $("quality-v").textContent = state.quality;
+  if ("scoreboard" in state) {
+    $("score-on").checked = !!state.scoreboard;
+    $("score").style.display = state.scoreboard ? "" : "none";
+    $("score-ref").value = state.reference;
+    const ev = $("score-every");
+    if (![...ev.options].some((o) => o.value === String(state.every))) ev.add(new Option(String(state.every), String(state.every)));
+    ev.value = String(state.every);
+  }
   syncEnabled();
   layout();
   needDraw = true;
@@ -276,6 +301,20 @@ bindControl("size", "size", (e) => e.value);
 bindControl("quality", "quality", (e) => parseInt(e.value, 10), (v) => { $("quality-v").textContent = v; });
 bindControl("scale", "scale", (e) => parseFloat(e.value));
 bindControl("flipmax", "flip_max", (e) => parseFloat(e.value));
+bindControl("score-ref", "reference", (e) => e.value);
+bindControl("score-every", "every", (e) => parseInt(e.value, 10));
+bindControl("score-on", "scoreboard", (e) => e.checked, (v) => { $("score").style.display = v ? "" : "none"; if (v) renderScore(); });
+$("score-reset").addEventListener("click", () => {
+  state.reset_stats = (state.reset_stats || 0) + 1;
+  sendState({ reset_stats: state.reset_stats });
+  for (const k of Object.keys(streamFps)) delete streamFps[k];
+});
+$("score-collapse").addEventListener("click", () => {
+  const b = $("score-body");
+  b.style.display = b.style.display === "none" ? "" : "none";
+  $("score-collapse").innerHTML = b.style.display === "none" ? "+" : "&#x2013;";
+});
+$("score-export").addEventListener("click", exportScore);
 $("viewmode").addEventListener("input", () => {
   const v = $("viewmode").value;
   if (v2()) { state.view = v; sendState({ view: v }); }
@@ -405,6 +444,7 @@ document.addEventListener("keydown", (e) => {
   if (e.code === "KeyH") { $("hud-on").checked = !$("hud-on").checked; $("hud-on").dispatchEvent(new Event("input")); }
   if (e.code === "KeyP") $("panel").style.display = $("panel").style.display === "none" ? "" : "none";
   if (e.code === "KeyL") canvas.requestPointerLock();
+  if (e.code === "KeyM" && !$("score-on").disabled) { $("score-on").checked = !$("score-on").checked; $("score-on").dispatchEvent(new Event("input")); }
 });
 document.addEventListener("keyup", (e) => keys.delete(e.code));
 window.addEventListener("blur", () => keys.clear());
@@ -479,6 +519,13 @@ function renderHud() {
     lines.push(`CPU ms  submit ${f1(m.submit)}  wait ${f1(m.wait)}  encode ${f1(m.encode)}`);
     lines.push(`        snapshot->send ${f1(m.server)}${num(m.flip_cpu) ? `  FLIP worker ${f1(m.flip_cpu)}` : ""}`);
     if (st.parts && st.parts.length > 1) lines.push(`        ${st.parts.map((p) => `${p.name} ${(p.len / 1024).toFixed(0)} KiB`).join("  ")}`);
+    if (st.score) {
+      const c = (lastScore && lastScore.cost) || {};
+      const sc = st.score;
+      const extra = sc.hidden ? `+1 hidden side (${sc.hidden}) ${f1(c.ref_side_ms).trim()} ms${st.taa ? " every frame" : " on measured frames"}`
+        : sc.pairs.length ? "reference on screen, no extra side" : "nothing measured";
+      lines.push(`scoreboard: ${extra}; FLIP every ${sc.every} ${f1(c.flip_ms).trim()} ms`);
+    }
     if (st.view === "flip" && st.flip) {
       lines.push("");
       lines.push(`FLIP mean ${st.flip.mean.toFixed(4)}  (colour max ${st.flip.vmax}, ${st.flip.backend === "gpu" ? "GPU" : `CPU worker, map ${recv.length} fps`})`);
@@ -513,6 +560,108 @@ function renderHud() {
   $("hud").innerHTML = lines.join("\n");
 }
 setInterval(renderHud, 250);
+
+// ---------------------------------------------------------------- scoreboard
+
+// stream fps while a kind was on screen: one sample per second of the frames drawn in the last second, only while
+// frames arrive (not settled / idle)
+setInterval(() => {
+  const st = lastStats;
+  if (!st || !st.sources || performance.now() - lastFrameAt > 1000 || st.static >= 63) return;
+  for (const s of Object.values(st.sources)) {
+    const a = (streamFps[s.kind] = streamFps[s.kind] || []);
+    a.push(recv.length);
+    if (a.length > 60) a.shift();
+  }
+}, 1000);
+
+const median = (a) => {
+  const b = a.filter(num).sort((x, y) => x - y);
+  return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null;
+};
+const fx = (x, d) => (num(x) ? x.toFixed(d) : "-");
+const sgn = (x, d) => (num(x) ? (x > 0 ? "+" : x < 0 ? "\u2212" : "\u00b1") + Math.abs(x).toFixed(d) : "-");
+// lower is better for every delta here (bytes, FLIP, ms): colour by the ratio, within 2% = same
+const cls = (ratio) => (!num(ratio) ? "na" : ratio < 0.98 ? "better" : ratio > 1.02 ? "worse" : "same");
+const td = (html, c = "", title = "") => `<td class="${c}"${title ? ` title="${esc(title)}"` : ""}>${html}</td>`;
+
+function renderScore() {
+  const m = lastScore;
+  if (!m || $("score").style.display === "none") return;
+  const ref = m.reference;
+  const c = m.cost || {};
+  $("score-cost").textContent = (m.hidden_ref
+    ? `reference ${ref} rendered as a hidden extra side (${fx(c.ref_side_ms, 2)} ms, ${m.ref_every_frame ? "every frame: its TAA history must match the measured side's" : "measured frames only (TAA off)"})`
+    : `reference ${ref}: ${Object.values((lastStats && lastStats.sources) || {}).some((s) => s.kind === ref) ? "on screen, no extra side" : "not rendered now"}`)
+    + `;  FLIP every ${m.every} frame(s) ${fx(c.flip_ms, 2)} ms;  FLIP: ${m.flip || "unavailable"};  baseline bytes: ${m.baseline_source || "-"}`;
+  const head = `<tr><th class="src"></th><th class="grp sep" colspan="3">Memory (fitted materials)</th>
+    <th class="grp sep" colspan="6">Accuracy: FLIP vs ${esc(ref)}</th><th class="grp sep" colspan="6">Speed (median, last 60 frames)</th></tr>
+    <tr><th class="src">source</th>
+    <th class="sep" title="neural latents + MLP as stored (info bytes neural)">MiB</th>
+    <th title="neural / BC top mip level of the same materials">vs BC</th>
+    <th title="neural MiB minus the nvfp4 row's (ratio)">\u0394 nvfp4</th>
+    <th class="sep" title="running mean over fitted (neural) pixels, pixel-weighted over all measured frames">fit mean</th>
+    <th title="fitted pixels, newest measured frame">fit last</th>
+    <th title="running mean over all pixels of the frame (sky included)">all mean</th>
+    <th title="fit mean minus the nvfp4 row's (ratio)">\u0394 nvfp4</th>
+    <th title="share of the frame's pixels that are fitted materials">fit px</th>
+    <th title="frames measured">n</th>
+    <th class="sep" title="GPU ms of this source's side (CUDA events around its graph replay: texture, decode, shading, TAA, uint8)">side ms</th>
+    <th title="decoder launches only; not reported with CUDA graphs (realtime path)">decode</th>
+    <th title="whole frame GPU ms (raster to copy, all sides on screen; the scoreboard work is queued after the copy)">frame ms</th>
+    <th title="frames the server finished and handed to the clients per second while on screen (idle gaps excluded; follows the fastest client)">fps</th>
+    <th title="frames the browser drew per second while on screen (median of 1 s samples)">stream</th>
+    <th title="side ms minus the nvfp4 row's (ratio)">\u0394 nvfp4</th></tr>`;
+  const rows = m.rows.map((r) => {
+    const mem = r.memory, a = r.accuracy, sp = r.speed;
+    let src = esc(r.kind);
+    if (r.on_screen.length) src += ` <span class="dim">[${r.on_screen.map((s) => s[0].toUpperCase()).join("")}]</span>`;
+    if (r.baseline) src += '<span class="badge base">nvfp4 baseline</span>';
+    if (r.reference) src += `<span class="badge ref">reference${r.hidden_reference ? " (hidden side)" : ""}</span>`;
+    if (r.requantized) src += `<span class="badge warn" title="${r.requantized_n} material(s) use NVFP4-trained latents requantized to this format: accuracy is not the per-format-trained model's">requantized preview</span>`;
+    if (!r.built && r.baseline) src += '<span class="dim"> (not built: bytes from checkpoints)</span>';
+    const sfps = median(streamFps[r.kind] || []);
+    const memDelta = r.baseline ? "-" : num(mem.delta_mib) ? `${sgn(mem.delta_mib, 1)} (\u00d7${fx(mem.ratio_vs_base, 2)})` : "-";
+    const accDelta = r.baseline ? "-" : num(a.delta_flip_fit) ? `${sgn(a.delta_flip_fit, 4)} (\u00d7${fx(a.ratio_flip_fit, 2)})` : "-";
+    const spDelta = r.baseline ? "-" : num(sp.delta_side_ms) ? `${sgn(sp.delta_side_ms, 2)} (\u00d7${fx(sp.ratio_side, 2)})` : "-";
+    const allTitle = num(a.delta_flip_all) ? `all-pixel delta vs nvfp4 ${sgn(a.delta_flip_all, 4)} (\u00d7${fx(a.ratio_flip_all, 2)})` : "";
+    return `<tr class="${r.on_screen.length ? "onscreen" : ""}" title="${esc(r.label)}">${td(src, "src", r.label)}`
+      + td(fx(mem.neural_mib, 1), "sep", mem.source || "") + td(num(mem.ratio_bc) ? `${(100 * mem.ratio_bc).toFixed(0)}%` : "-")
+      + td(memDelta, r.baseline ? "na" : cls(mem.ratio_vs_base))
+      + td(fx(a.flip_fit, 4), "sep") + td(fx(a.flip_fit_last, 4)) + td(fx(a.flip_all, 4), "", allTitle)
+      + td(accDelta, r.baseline ? "na" : cls(a.ratio_flip_fit)) + td(num(a.fit_share) ? `${(100 * a.fit_share).toFixed(0)}%` : "-")
+      + td(String(a.frames || 0))
+      + td(fx(sp.side_ms, 2), "sep", sp.hidden_samples ? `${sp.hidden_samples} sample(s) from the hidden reference side` : "")
+      + td(fx(sp.decode_ms, 2)) + td(fx(sp.frame_ms, 1)) + td(fx(sp.fps, 1)) + td(fx(sfps, 0))
+      + td(spDelta, r.baseline ? "na" : cls(sp.ratio_side)) + "</tr>";
+  });
+  $("score-table").innerHTML = head + rows.join("");
+  $("score-notes").textContent = (m.notes || []).join("  ");
+}
+
+function exportScore() {
+  const m = lastScore;
+  if (!m) { showStatus("no scoreboard data yet", "info", 2000); return; }
+  const rows = m.rows.map((r) => Object.assign({}, r, { speed: Object.assign({}, r.speed, { stream_fps: median(streamFps[r.kind] || []) }) }));
+  const out = {
+    exported: new Date().toISOString(), scene: hello && hello.scene, fit: hello && hello.fit, reference: m.reference,
+    flip_every_n_frames: m.every, baseline: m.baseline, baseline_bytes_from: m.baseline_source, hidden_reference: m.hidden_ref,
+    cost_ms: m.cost, view: state.view, size: state.size, taa: state.taa, ambient: state.ambient,
+    gpu: gpu ? { name: gpu.name, util: gpu.util } : null,
+    caveat: "GPU shared with other jobs: ms/fps noisy. FLIP (LDR) of TAA-resolved 8-bit frames vs the reference source, same raster/jitter/TAA; "
+      + "flip_fit = fitted (neural) pixels only, pixel-weighted running mean over measured frames; real-time seeds. "
+      + "requantized=true rows decode NVFP4-trained latents requantized to that format, not the per-format-trained model.",
+    rows,
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `scoreboard-${out.exported.replace(/[:.]/g, "-")}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 setInterval(() => send({ type: "ping", t: performance.now() }), 2000);
 
 connect();

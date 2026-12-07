@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bistro format costs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: engineering datasheet for a renderer: exact, dense, calm.
+   IDEA: a GPU spec sheet comparing eight storage formats against the NVFP4 baseline.
+   PICTURE: the 8-format grid video of the live Bistro render, then exact per-frame charts.
+   COLOUR and TYPE: cobalt title strip, white panels, pale cobalt zones; green better, red worse. Space Grotesk + Inter.
+   LAYOUT: strip, KPI row + grid video, scene table, charts, per-format video, standalone materials, method. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#10131c,#e8ebf5);--mut:light-dark(#5b6275,#9aa3ba);
+--zone:light-dark(#eef2ff,#121a33);--line:light-dark(#d9def0,#26304f);--co:#1240e0;--good:light-dark(#0b7a3b,#4fd18b);--bad:light-dark(#b42318,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,44px)}h2{font-size:26px;margin-bottom:10px}h3{font-size:18px;margin:18px 0 8px}
+.strip{background:var(--co);color:#fff;padding:clamp(22px,3vw,40px) max(5vw,16px)}
+.strip p{margin:10px 0 0;max-width:72ch;color:#dfe6ff}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px);max-width:1340px;margin:0 auto}
+.zone{background:var(--zone)}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--bg)}
+.kpi b{display:block;font:600 clamp(22px,3vw,30px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.kpi span{color:var(--mut);font-size:14px}
+video{width:100%;border-radius:8px;background:#000;display:block}
+.note{color:var(--mut);font-size:14px;max-width:80ch}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mut);font-size:13px;vertical-align:bottom}
+tr.base td{background:var(--zone);font-weight:600}
+.g{color:var(--good)}.r{color:var(--bad)}.m{color:var(--mut)}
+.badge{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;background:var(--zone);color:var(--mut);margin-left:6px}
+.scroll{overflow-x:auto}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
+.fig{position:relative;min-height:300px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0 0}
+.legend i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.tabs button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.tabs button:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:5px;white-space:nowrap;display:none}
+@media(max-width:860px){.lead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body>
+<header class="strip"><h1 id="title">Bistro: what each latent format costs, measured live on an idle GPU</h1>
+<p id="sub"></p></header>
+
+<section class="band lead" id="top">
+<div><div class="kpis" id="kpis"></div><p class="note" id="idle"></p></div>
+<div><video id="gridv" muted autoplay loop playsinline controls></video>
+<div class="tabs scale" role="group" aria-label="FLIP map scale"></div>
+<p class="note">All eight formats on the same camera path through BistroInterior (live real-time path, TAA on). Each tile: memory, texture-stage ms and running FLIP vs the original textures. The first 8 s show the render; the next 8 s replay the path as each format's FLIP error map vs the original textures (magma; pick the colour scale above). The scale only changes the colours: 0 to 0.1 shows where the error is, 0 to 0.5 shows how small most of it is.</p></div>
+</section>
+
+<section class="band" id="scene"><h2 id="sceneh">Full scene</h2>
+<p class="note" id="scenenote"></p>
+<div class="scroll"><table id="scenetab"></table></div></section>
+
+<section class="band zone" id="perframe"><h2>Frame by frame along the path</h2>
+<div class="charts"><div><h3>Texture stage (decode) ms</h3><div class="fig" id="ftex"></div></div>
+<div><h3>Frame GPU ms</h3><div class="fig" id="fgpu"></div></div>
+<div><h3>FLIP vs original textures, fitted pixels</h3><div class="fig" id="fflip"></div></div></div>
+<div class="legend" id="legend"></div></section>
+
+<section class="band" id="videos"><h2>Each format, with its numbers burned in</h2>
+<div class="tabs scale" role="group" aria-label="FLIP map scale"></div>
+<div class="tabs" id="vtabs" role="group" aria-label="Format"></div>
+<video id="onev" muted autoplay loop playsinline controls></video>
+<p class="note">16 s each: the render for 8 s, then the same path as the FLIP error map vs the original textures (magma, dark at 0 to pale yellow at the top of the chosen scale, 0.1 or 0.5; colour bar bottom right). Overlay per frame: memory, this frame's texture ms, frame GPU ms and fps from the idle-GPU timing pass (vs NVFP4 at the same frame), and the running FLIP.</p>
+<div id="dl" hidden><h3>Download the videos (MP4, 1280×720)</h3><div class="tabs" id="dlbtns" role="group" aria-label="Download"></div><p class="note" id="dlmsg" aria-live="polite"></p></div></section>
+
+<section class="band zone" id="standalone"><h2>Each material alone: one 1080p frame of a single texture</h2>
+<p class="note" id="standnote"></p>
+<div class="scroll"><table id="standsum"></table></div>
+<h3>Per material</h3>
+<div class="tabs" id="mtabs" role="group" aria-label="Metric"></div>
+<div class="scroll"><table id="standtab"></table></div></section>
+
+<section class="band" id="method"><h2>How this was measured</h2><div id="methodtxt" class="note"></div></section>
+
+<script>
+{
+const D=/*DATA*/null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=D.fmts, S=D.scene, B=S.nvfp4;
+const COL={nvfp4:'#1240e0',fp16:'#7a4cc2',int8:'#0e9384',int4:'#58b368',mxint8:'#d97706',mxfp8:'#c2410c',mxfp6:'#db2777',mxfp4:'#64748b',original:'#999'};
+const f2=(v,n=2)=>v==null||!isFinite(v)?'–':v.toFixed(n);
+function rel(v,b,lowerBetter=true){if(v==null||b==null||!b)return '<td class="m">–</td>';const d=(v/b-1)*100;
+ const c=Math.abs(d)<2?'m':((d<0)===lowerBetter?'g':'r');return `<td class="${c}">${d>=0?'+':''}${d.toFixed(0)}%</td>`}
+const med=a=>{const s=a.filter(x=>x!=null).slice().sort((x,y)=>x-y);return s.length?s[s.length>>1]:null};
+const pre=f=>D.requant[f]>0;
+// header
+const idleOK=x=>x&&x.compute_apps&&x.compute_apps.length===0;
+document.getElementById('sub').textContent=`${D.gpu}, ${D.size[0]}×${D.size[1]}, ${D.frames}-frame camera path, ${D.nfits.nvfp4} fitted materials. Every number below is relative to NVFP4 (decoder v2, FP4-direct), the headline format.`;
+const lb=D.load_before&&D.load_before.gpus?D.load_before.gpus.join('; '):'n/a', la=D.load_after&&D.load_after.gpus?D.load_after.gpus.join('; '):'n/a';
+document.getElementById('idle').textContent=`GPU state (name, util %, MiB used) before: ${lb}; after: ${la}. Other compute processes before: ${D.load_before?D.load_before.compute_apps.length:'?'}.`;
+// title finding
+const cheapest=F.slice().sort((a,b)=>S[a].neural_mib-S[b].neural_mib)[0], fastest=F.slice().sort((a,b)=>S[a].texture_ms-S[b].texture_ms)[0];
+document.getElementById('title').textContent=`NVFP4 holds Bistro in ${f2(B.neural_mib,0)} MiB and decodes a 1080p frame in ${f2(B.texture_ms)} ms; ${fastest===`nvfp4`?'no format decodes faster':fastest+' decodes fastest'}, ${cheapest==='nvfp4'?'none is smaller':cheapest+' is smallest'}`;
+// KPIs
+const k=[[f2(B.neural_mib,0)+' MiB',`NVFP4 memory, ${f2(B.ratio_vs_bc*100,0)}% of BC`],[f2(B.texture_ms)+' ms','NVFP4 texture stage per frame'],
+ [f2(B.fps,0)+' fps',`one-view live render (${f2(B.gpu_ms)} ms GPU)`],[f2(B.flip_fitted,4),'NVFP4 FLIP, fitted pixels']];
+document.getElementById('kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+const setv=(el,f)=>{el.innerHTML=`<source src="${esc(f.replace(/\.mp4$/,'.webm'))}" type="video/webm"><source src="${esc(f)}" type="video/mp4">`;el.load();el.play().catch(()=>{})};
+let SC='01';const has05=!!(D.grid05||Object.keys(D.videos05||{}).length);
+const vid=f=>SC==='05'&&D.videos05&&D.videos05[f]?D.videos05[f]:D.videos[f], gvid=()=>SC==='05'&&D.grid05?D.grid05:D.grid;
+const scales=document.querySelectorAll('.tabs.scale');
+const drawScale=()=>{for(const g of scales){g.hidden=!has05;g.innerHTML=[['01','FLIP map 0–0.1'],['05','FLIP map 0–0.5']].map(([k,n])=>`<button type="button" data-s="${k}" aria-pressed="${k===SC}">${n}</button>`).join('')}};
+drawScale();
+if(D.grid)setv(document.getElementById('gridv'),gvid());
+// scene table
+const o=S.original;document.getElementById('sceneh').textContent=`Full scene, ${D.size[0]}×${D.size[1]}`;
+document.getElementById('scenenote').textContent=`Medians over the path; p90 in the JSON. Original textures (one stochastic tap on the BC data): texture ${f2(o.texture_ms)} ms, frame ${f2(o.gpu_ms)} ms GPU, ${f2(o.fps,0)} fps. Original memory is the BC data of the same 56 materials (top level), the size a game keeps resident; this renderer samples a pre-decoded FP16 copy of it for speed.${F.some(pre)?' "Preview" marks formats whose accuracy comes from the NVFP4 fit requantized (no per-format training yet); their speed and memory are final.':' Every format runs its own trained fit.'}`;
+document.getElementById('scenetab').innerHTML=`<thead><tr><th>format</th><th>memory MiB</th><th>× BC</th><th>vs nvfp4</th><th>texture ms</th><th>vs nvfp4</th><th>frame GPU ms</th><th>vs nvfp4</th><th>fps</th><th>vs nvfp4</th><th>FLIP fitted</th><th>vs nvfp4</th><th>FLIP all</th></tr></thead><tbody>`+
+`<tr><td>original (BC)</td><td>${f2(B.bc_mib,1)}</td><td>1.00</td>${rel(B.bc_mib,B.neural_mib)}<td>${f2(o.texture_ms,3)}</td>${rel(o.texture_ms,B.texture_ms)}<td>${f2(o.gpu_ms,3)}</td>${rel(o.gpu_ms,B.gpu_ms)}<td>${f2(o.fps,0)}</td>${rel(o.fps,B.fps,false)}<td class="m">reference</td><td class="m">–</td><td class="m">reference</td></tr>`+
+F.map(f=>{const s=S[f];return `<tr class="${f==='nvfp4'?'base':''}"><td>${esc(f)}${pre(f)?'<span class="badge">preview</span>':''}</td><td>${f2(s.neural_mib,1)}</td><td>${f2(s.ratio_vs_bc)}</td>${rel(s.neural_mib,B.neural_mib)}<td>${f2(s.texture_ms,3)}</td>${rel(s.texture_ms,B.texture_ms)}<td>${f2(s.gpu_ms,3)}</td>${rel(s.gpu_ms,B.gpu_ms)}<td>${f2(s.fps,0)}</td>${rel(s.fps,B.fps,false)}<td>${f2(s.flip_fitted,4)}</td>${rel(s.flip_fitted,B.flip_fitted)}<td>${f2(s.flip_all,4)}</td></tr>`}).join('')+'</tbody>';
+// charts
+document.getElementById('legend').innerHTML=F.concat(['original']).map(f=>`<span><i style="background:${COL[f]}"></i>${esc(f)}</span>`).join('');
+function chart(id,ser){const box=document.getElementById(id);const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');box.appendChild(svg);
+ const tip=document.createElement('div');tip.className='tip';box.appendChild(tip);
+ const keys=Object.keys(ser).filter(k=>ser[k]&&ser[k].length);
+ const draw=()=>{const W=box.clientWidth,H=box.clientHeight,l=46,r=10,t=10,b=26;
+  const all=keys.flatMap(k=>ser[k].filter(v=>v!=null));if(!all.length){svg.innerHTML='';return}
+  const s=all.slice().sort((a,b)=>a-b);let lo=s[Math.floor(s.length*0.01)],hi=s[Math.floor(s.length*0.99)];const pad=(hi-lo)*0.08||hi*0.05;lo=Math.max(0,lo-pad);hi+=pad;
+  const n=Math.max(...keys.map(k=>ser[k].length)),x=i=>l+(W-l-r)*i/(n-1||1),y=v=>t+(H-t-b)*(1-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo||1));
+  let g='';for(let j=0;j<=4;j++){const v=lo+(hi-lo)*j/4;g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+(W>420||j%2==0?`<text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v<0.1?v.toFixed(4):v.toFixed(2)}</text>`:'')}
+  g+=`<text x="${W-r}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--mut)">frame ${n-1}</text><text x="${l}" y="${H-6}" font-size="11" fill="var(--mut)">0</text>`;
+  for(const k of keys){let p='',on=false;ser[k].forEach((v,i)=>{if(v==null){on=false;return}p+=(on?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1);on=true});
+   g+=`<path d="${p}" fill="none" stroke="${COL[k]}" stroke-width="${k==='nvfp4'?2.2:1.3}" opacity="${k==='original'?0.6:0.95}"/>`}
+  svg.innerHTML=g;
+  box.onmousemove=e=>{const rc=box.getBoundingClientRect(),i=Math.round((e.clientX-rc.left-l)/(W-l-r)*(n-1));if(i<0||i>=n){tip.style.display='none';return}
+   tip.textContent=`frame ${i}: `+keys.map(k=>`${k} ${ser[k][i]==null?'–':(ser[k][i]<0.1?ser[k][i].toFixed(4):ser[k][i].toFixed(2))}`).join('  ');
+   tip.style.display='block';tip.style.left=Math.min(e.clientX-rc.left+10,Math.max(0,W-tip.offsetWidth-4))+'px';tip.style.top='6px'};
+  box.onmouseleave=()=>tip.style.display='none'};
+ const ro=new ResizeObserver(draw);ro.observe(box)}
+chart('ftex',D.tex);chart('fgpu',D.gpu_ms);
+const fl={};for(const f of F)if(D.flip[f])fl[f]=D.flip[f];chart('fflip',fl);
+// per-format videos
+const vt=document.getElementById('vtabs'),ov=document.getElementById('onev');
+const vf=F.filter(f=>D.videos[f]);
+vt.innerHTML=vf.map(f=>`<button type="button" data-f="${esc(f)}" aria-pressed="false">${esc(f)}</button>`).join('');
+let cur=null;const pick=f=>{cur=f;for(const b of vt.children)b.setAttribute('aria-pressed',b.dataset.f===f);setv(ov,vid(f))};
+for(const g of scales)g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.s===SC)return;SC=b.dataset.s;drawScale();
+ if(D.grid)setv(document.getElementById('gridv'),gvid());if(cur)pick(cur)});
+vt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.f)});if(vf.length)pick(vf[0]);
+// standalone
+const ST=D.stand;
+if(!ST){document.getElementById('standalone').hidden=true}else{
+ const SS=ST.summary,SB=SS.nvfp4||{};
+ document.getElementById('standnote').textContent=`Every pixel shows one material on a lit plane (one texel per pixel), through the renderer's own texture sources and its fused shading kernel. Render ms = texture + shading + tone map (CUDA graph); texture ms = decode alone. Accuracy: the frame averaged over ${ST.frames} frames vs the same frame from the original BC textures. BC total for these materials: ${f2(ST.bc_mib_total,1)} MiB. Medians over materials.`;
+ const sf=['original'].concat(F).filter(f=>SS[f]);
+ document.getElementById('standsum').innerHTML=`<thead><tr><th>format</th><th>materials</th><th>total MiB</th><th>vs nvfp4</th><th>render ms</th><th>vs nvfp4</th><th>texture ms</th><th>vs nvfp4</th><th>FLIP</th><th>vs nvfp4</th><th>texel PSNR dB</th></tr></thead><tbody>`+
+ sf.map(f=>{const s=SS[f];return `<tr class="${f==='nvfp4'?'base':''}"><td>${esc(f)}${s.requantized?`<span class="badge">preview ${s.requantized}/${s.materials}</span>`:''}</td><td>${s.materials}</td><td>${f2(f==='original'?ST.bc_mib_total:s.mib_total,1)}</td>${rel(f==='original'?ST.bc_mib_total:s.mib_total,SB.mib_total)}<td>${f2(s.render_ms_median,3)}</td>${rel(s.render_ms_median,SB.render_ms_median)}<td>${f2(s.texture_ms_median,3)}</td>${rel(s.texture_ms_median,SB.texture_ms_median)}<td>${f2(s.flip_median,4)}</td>${rel(s.flip_median,SB.flip_median)}<td>${f2(s.psnr_texel_median,1)}</td></tr>`}).join('')+'</tbody>';
+ const M=[['render_ms','render ms',3,true],['texture_ms','texture ms',3,true],['flip','FLIP',4,true],['psnr_texel','texel PSNR',1,false],['neural_bytes','MiB',2,true]];
+ const mt=document.getElementById('mtabs');mt.innerHTML=M.map(([k,n])=>`<button type="button" data-k="${k}" aria-pressed="false">${esc(n)}</button>`).join('');
+ const mats=Object.keys(ST.materials).sort();
+ const show=k=>{const [key,name,nd,lb]=M.find(m=>m[0]===k);for(const b of mt.children)b.setAttribute('aria-pressed',b.dataset.k===k);
+  const val=(m,f)=>{const x=key==='neural_bytes'&&f==='original'?ST.materials[m].bc_bytes:(ST.materials[m].formats[f]||{})[key];return key==='neural_bytes'&&x!=null?x/1048576:x};
+  document.getElementById('standtab').innerHTML=`<thead><tr><th>material (${esc(name)})</th>${sf.filter(f=>key!=='flip'&&key!=='psnr_texel'||f!=='original').map(f=>`<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>`+
+  mats.map(m=>{const b=val(m,'nvfp4');return `<tr><td>${esc(m)}</td>`+sf.filter(f=>key!=='flip'&&key!=='psnr_texel'||f!=='original').map(f=>{const v=val(m,f);if(v==null)return '<td class="m">–</td>';
+   if(f==='nvfp4'||b==null||!b)return `<td><b>${f2(v,nd)}</b></td>`;const d=(v/b-1)*100,c=Math.abs(d)<2?'':((d<0)===lb?'g':'r');
+   const p=(ST.materials[m].formats[f]||{}).requantized&&(key==='flip'||key==='psnr_texel')?'*':'';return `<td class="${c}" title="${d>=0?'+':''}${d.toFixed(0)}% vs nvfp4">${f2(v,nd)}${p}</td>`}).join('')+'</tr>'}).join('')+'</tbody>';};
+ mt.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)});show('render_ms')}
+// method
+const sl=ST&&ST.load_before&&ST.load_before.gpus?ST.load_before.gpus.join('; '):'n/a';
+document.getElementById('methodtxt').innerHTML=[
+ `GPU: ${esc(D.gpu)} on an AWS g7e.2xlarge, with training stopped and no other process on the GPU (each run checked utilization 0% and no compute apps before starting; the states above and "${esc(sl)}" for the standalone run are recorded in the JSON).`,
+ `Full scene: BistroInterior, ${D.size[0]}×${D.size[1]}, ${D.frames} frames on an eased path from the entrance view to the bar view and back, ambient 0.3. The viewer's real-time path: raster (nvdiffrast) and G-buffer, then per format one CUDA-graph replay of texture + fused shading + TAA. Timing pass: formats interleaved frame by frame in rotating order, no TAA, CUDA events; texture ms is the texture stage replayed alone as its own CUDA graph; fps = 1000 / wall time of begin + render + readback to host (one view, no encoding). Video pass: TAA on, FLIP (GPU port of NVIDIA FLIP, LDR) against the original textures rendered with the same raster, jitter and TAA, after a 32-frame TAA warm-up, on pixels of fitted materials.`,
+ `Memory: neural bytes as each format's decoder stores them (latents + MLP; NVFP4 counts layer-1 weights at 16 bits); "× BC" is against the BC top mip of the same materials.`,
+ (F.some(pre)?`Formats other than NVFP4 run the unpack decoder. Where no checkpoint trained for that format exists yet, its latents are the NVFP4 fit's requantized ("preview"): the storage layout and kernel are the same, so speed and memory are final, but accuracy is not the per-format-trained model's. Per-format training is next; accuracy and videos get re-measured then.`:`Formats other than NVFP4 run the unpack decoder on checkpoints trained for that format (same bilerp4 model and recipe as the 6-material format study: layer-1 weights unquantized). NVFP4 is the headline fit with FP4-direct layer-1 weights.`),
+ `Fits: ${esc(D.fit)} (bilerp4 model, ${D.nfits.nvfp4} BistroInterior materials). Torch ${esc(D.torch||'')}.`].map(s=>`<p>${s}</p>`).join('');
+{ // downloads: the viewer's frame blocks <a download>, so saves go through the downloads capability
+const box=document.getElementById('dl'),bt=document.getElementById('dlbtns'),msg=document.getElementById('dlmsg');
+const items=[['grid (all 8)',D.grid]].concat(D.fmts.filter(f=>D.videos[f]).map(f=>[f,D.videos[f]])).filter(x=>x[1]).map(([n,f])=>[n+', FLIP 0–0.1',f])
+ .concat([['grid (all 8)',D.grid05]].concat(D.fmts.map(f=>[f,(D.videos05||{})[f]])).filter(x=>x[1]).map(([n,f])=>[n+', FLIP 0–0.5',f]));
+const run=async()=>{
+ if(!window.claude||!window.claude.use)return;
+ const dl=await window.claude.use('downloads');if(!dl)return;
+ bt.innerHTML=items.map(([n,f])=>`<button type="button" data-f="${esc(f)}">${esc(n)}</button>`).join('');box.hidden=false;
+ bt.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;
+  b.disabled=true;msg.textContent=`Fetching ${f}…`;
+  try{const blob=await (await fetch(f)).blob();msg.textContent=`Saving ${f} (${(blob.size/1048576).toFixed(1)} MiB)…`;
+   await dl.save({filename:f,data:blob});msg.textContent=`Saved ${f}.`}
+  catch(err){const c=err&&err.code;msg.textContent=c==='declined'?'Download cancelled.':c==='rate_limited'?'Another download is waiting for confirmation; try again in a moment.':`Could not save ${f}${c?' ('+c+')':''}.`;
+   if(c==='unavailable'||c==='host_unavailable'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed')box.hidden=true}
+  finally{b.disabled=false}});
+};
+run().catch(()=>{});
+}
+}
+</script></body></html>

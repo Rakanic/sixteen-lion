@@ -29,6 +29,16 @@ from PIL import Image
 from tornado.websocket import websocket_connect
 
 SIZES = {"720p": (1280, 720), "1080p": (1920, 1080)}
+TAA_WARMUP = 32  # server.py: the scoreboard measures only once both TAA histories are this many frames old
+
+
+def _no_nan(c):
+    raise ValueError(f"non-finite number {c} in a JSON message (the browser's JSON.parse would reject it)")
+
+
+def loads(text):
+    """json.loads that rejects NaN / Infinity, like the browser."""
+    return json.loads(text, parse_constant=_no_nan)
 
 
 def parse_frame(msg):
@@ -56,6 +66,8 @@ class Smoke:
         self.unacked = 0
         self.layers = {}  # part name -> full stream-size image, updated by (possibly cropped) parts like viewer.js
         self.echo_bad = []
+        self.score = None  # newest scoreboard message
+        self.score_n = 0
 
     async def read(self, timeout):
         msg = await asyncio.wait_for(self.conn.read_message(), timeout)
@@ -118,8 +130,10 @@ class Smoke:
                 if on_frame:
                     on_frame(len(got))
                 continue
-            m = json.loads(msg)
-            if m["type"] == "status":
+            m = loads(msg)
+            if m["type"] == "scoreboard":
+                self.score, self.score_n = m, self.score_n + 1
+            elif m["type"] == "status":
                 self.statuses.append((m["level"], m["text"]))
                 print(f"  status [{m['level']}] {m['text']}", flush=True)
                 if m["level"] == "error":
@@ -132,6 +146,22 @@ class Smoke:
                 self.gpu = m
                 print(f"  gpu message: {m['name']}, util of our GPU {m['util']}, all {[(g['index'], g['util']) for g in m['all']]}", flush=True)
         return got, None
+
+    async def wait_score(self, pred, timeout=30.0):
+        """Read (and ack) messages until a scoreboard message satisfies pred(message); -> that message."""
+        t_end = time.monotonic() + timeout
+        n0 = self.score_n
+        while True:
+            if self.score is not None and self.score_n > n0 and pred(self.score):
+                return self.score
+            left = t_end - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("timed out waiting for a scoreboard message")
+            n0 = self.score_n
+            try:
+                await self.frames(1, 0, timeout=min(left, 2.0))
+            except TimeoutError:
+                pass
 
     def check_image(self, name, arr, size, flat_ok=False):
         if (arr.shape[1], arr.shape[0]) != size:
@@ -192,6 +222,104 @@ async def token_check(port, token, url):
         raise RuntimeError(f"wrong token not refused (refused={refused}, changed={changed})")
 
 
+def _finite(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+async def scoreboard_checks(sm, ok, teleport, mover, a):
+    """Scoreboard: cycle neural-v2 -> neural-mxfp8 -> neural-int4 against original-stf (hidden reference side), then
+    original-stf against itself (every frame: must be 0), the reference reused from the screen, reset."""
+    print("[scoreboard]", flush=True)
+    if not ("original-stf" in ok and "neural-v2" in ok):
+        print("  skipped: needs original-stf and neural-v2", flush=True)
+        return
+    fail = sm.failures.append
+    fmts = [k for k in ("neural-v2", "neural-mxfp8", "neural-int4") if k in ok]
+    req = {}
+    for i, k in enumerate(fmts):
+        s = (teleport(view="left", left=k, taa=True, freeze=False, scoreboard=True, reference="original-stf", every=4) if i == 0
+             else sm.send(left=k))
+        frames, _ = await sm.frames(a.score_frames, s, timeout=a.build_timeout, want_kind=k, on_frame=mover(0.01))
+        h = frames[-1][0]
+        req[k] = bool(h["sources"]["left"]["requantized"])
+        sc = h.get("score") or {}
+        n_meas = sum(bool((f[0].get("score") or {}).get("measured")) for f in frames)
+        print(f"  {k}: header score {sc}, frames with a FLIP measurement {n_meas}/{len(frames)}, requantized {req[k]}", flush=True)
+        if sc.get("hidden") != "original-stf":
+            fail(f"scoreboard {k}: expected the hidden reference side original-stf, header says {sc}")
+        if n_meas == 0:
+            fail(f"scoreboard {k}: no frame measured in {len(frames)} frames")
+    last = fmts[-1]
+    msg = await sm.wait_score(lambda m: any(r["kind"] == last and r["accuracy"]["frames"] > 0 for r in m["rows"]))
+    rows = {r["kind"]: r for r in msg["rows"]}
+    print(f"  reference {msg['reference']}, every {msg['every']}, cost {msg['cost']}, baseline bytes from {msg['baseline_source']}", flush=True)
+    for r in msg["rows"]:
+        m_, ac, sp = r["memory"], r["accuracy"], r["speed"]
+        print(f"  {r['kind']:14s} mem {m_['neural_mib']} MiB vs BC {m_['ratio_bc']} d {m_['delta_mib']} | FLIP fit {ac.get('flip_fit')} "
+              f"all {ac.get('flip_all')} n {ac['frames']} d {ac.get('delta_flip_fit')} x {ac.get('ratio_flip_fit')} | side {sp['side_ms']} "
+              f"frame {sp['frame_ms']} fps {sp['fps']} d {sp['delta_side_ms']} | req {r['requantized']} base {r['baseline']} ref {r['reference']}", flush=True)
+    base = rows.get("neural-v2")
+    if not base or not base["baseline"] or not _finite(base["memory"]["neural_mib"]):
+        fail(f"scoreboard: no nvfp4 baseline row with bytes ({base})")
+    for k in fmts:
+        r = rows.get(k)
+        if r is None:
+            fail(f"scoreboard: no row for {k}")
+            continue
+        vals = dict(neural_mib=r["memory"]["neural_mib"], ratio_bc=r["memory"]["ratio_bc"], flip_fit=r["accuracy"].get("flip_fit"),
+                    flip_fit_last=r["accuracy"].get("flip_fit_last"), flip_all=r["accuracy"].get("flip_all"), side_ms=r["speed"]["side_ms"],
+                    frame_ms=r["speed"]["frame_ms"], fps=r["speed"]["fps"])
+        if k != "neural-v2":
+            vals.update(delta_mib=r["memory"]["delta_mib"], delta_flip_fit=r["accuracy"].get("delta_flip_fit"),
+                        ratio_flip_fit=r["accuracy"].get("ratio_flip_fit"), delta_side_ms=r["speed"]["delta_side_ms"])
+        bad = {n: v for n, v in vals.items() if not _finite(v)}
+        if bad:
+            fail(f"scoreboard {k}: not finite / missing: {bad}")
+        if r["requantized"] != req[k]:
+            fail(f"scoreboard {k}: requantized badge {r['requantized']}, frame header says {req[k]}")
+        if k != "neural-v2" and not r["requantized"]:
+            print(f"  note: {k} is not a requantized preview here (per-format fits in --fit)", flush=True)
+        ac = r["accuracy"]
+        if _finite(ac.get("flip_fit")) and _finite(ac.get("fit_share")) and ac["fit_share"] < 1:
+            # unfitted pixels use the same original-stf lookup on both sides (bit-identical without TAA): their FLIP comes
+            # only from FLIP's filters and TAA spreading error across material borders (~0.15-0.3 of the fitted pixels'
+            # in these views; 0 beyond 8 px). A mask flipped vertically gives about the same FLIP on both sets (~0.9-1x).
+            nonfit = (ac["flip_all"] - ac["flip_fit"] * ac["fit_share"]) / (1 - ac["fit_share"])
+            print(f"  {k}: FLIP over fitted pixels {ac['flip_fit']:.4f}, over unfitted pixels {nonfit:.4f} (fit share {ac['fit_share']:.2f})", flush=True)
+            if not nonfit < 0.5 * ac["flip_fit"]:
+                fail(f"scoreboard {k}: unfitted pixels' FLIP {nonfit:.4f} not << fitted {ac['flip_fit']:.4f} (mask orientation?)")
+    # the reference against itself, hidden side rendered every frame with TAA histories reset together: exactly 0
+    s = teleport(view="left", left="original-stf", every=1)
+    frames, _ = await sm.frames(TAA_WARMUP + 12, s, timeout=120, want_kind="original-stf", on_frame=mover(0.01))
+    msg = await sm.wait_score(lambda m: any(r["kind"] == "original-stf" and r["accuracy"]["frames"] >= 5 for r in m["rows"]))
+    ac = next(r for r in msg["rows"] if r["kind"] == "original-stf")["accuracy"]
+    print(f"  original-stf vs itself (hidden side, every frame): FLIP fit {ac.get('flip_fit')} all {ac.get('flip_all')} over {ac['frames']} frames", flush=True)
+    if not (_finite(ac.get("flip_all")) and ac["flip_all"] < 1e-6 and (ac.get("flip_fit") or 0) < 1e-6):
+        fail(f"scoreboard: original-stf vs itself should be 0, got {ac}")
+    # reference on screen: split original-stf | neural-v2 and the FLIP view need no hidden side
+    for view in ("split", "flip"):
+        s = sm.send(view=view, left="original-stf", right="neural-v2", every=4)
+        frames, _ = await sm.frames(TAA_WARMUP + 8, s, timeout=120, on_frame=mover(0.01))
+        sc = frames[-1][0].get("score") or {}
+        n_meas = sum(bool((f[0].get("score") or {}).get("measured")) for f in frames)
+        print(f"  {view} original-stf | neural-v2: header score {sc}, measured frames {n_meas}/{len(frames)}", flush=True)
+        if sc.get("hidden") is not None or sc.get("pairs") != [["right", "left"]] or n_meas == 0:
+            fail(f"scoreboard {view}: expected the reference reused from the left side (no hidden side), got {sc}, {n_meas} measured")
+    (sm.out / "scoreboard.json").write_text(json.dumps(sm.score, indent=1))
+    # reset: accuracy and speed statistics cleared, memory kept
+    s = sm.send(reset_stats=1, view="left", left="neural-v2")
+    try:
+        msg = await sm.wait_score(lambda m: all(r["accuracy"]["frames"] == 0 for r in m["rows"] if r["kind"] == "neural-mxfp8"), timeout=15)
+        r = next((r for r in msg["rows"] if r["kind"] == "neural-mxfp8"), None)
+        print(f"  after reset: neural-mxfp8 accuracy frames {r and r['accuracy']['frames']}, memory {r and r['memory']['neural_mib']} MiB", flush=True)
+        if r is not None and not _finite(r["memory"]["neural_mib"]):
+            fail("scoreboard reset: memory was cleared too")
+    except TimeoutError:
+        fail("scoreboard reset: statistics not cleared")
+    s = sm.send(scoreboard=False, every=4)
+    await sm.frames(1, s, timeout=60)
+
+
 async def run(a):
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -202,7 +330,7 @@ async def run(a):
     sm = Smoke(conn, out)
     hello = None
     while hello is None:
-        m = json.loads(await sm.read(60))
+        m = loads(await sm.read(60))
         hello = m if m["type"] == "hello" else None
     if (hello.get("proto") or 1) < 2:
         raise RuntimeError("server speaks the old frame protocol (restart it from this checkout)")
@@ -333,6 +461,9 @@ async def run(a):
             sm.save(f"flip_{ref}_vs_{test}.jpg", img)
             if not (isinstance(fl.get("mean"), float) and fl["mean"] > 1e-4):
                 sm.failures.append(f"FLIP {ref} vs {test}: expected a non-zero mean, got {fl}")
+        # ---- scoreboard
+        if "scoreboard" in hello["state"]:
+            await scoreboard_checks(sm, ok, teleport, mover, a)
         # ---- stream scale
         print("[stream scale 0.5]", flush=True)
         s = teleport(view="split", left="original", right=neural or "original", scale=0.5, taa=True, freeze=True)
@@ -355,8 +486,9 @@ async def run(a):
         await sm.frames(2, s, timeout=120)
         # ---- invalid values (unknown kind / view, NaN, wrong types): an error message, controls reverted, frames go on
         print("[invalid values]", flush=True)
-        before = {k: sm.state.get(k) for k in ("left", "ambient", "quality", "taa", "view")}
-        s = sm.send(left="neural-bogus", ambient=float("nan"), quality="pwned", taa="yes", view="bogus")
+        before = {k: sm.state.get(k) for k in ("left", "ambient", "quality", "taa", "view", "reference", "every", "scoreboard")}
+        s = sm.send(left="neural-bogus", ambient=float("nan"), quality="pwned", taa="yes", view="bogus", reference="neural-nope", every="4",
+                    scoreboard="on")
         frames, err = await sm.frames(1, s, timeout=120, expect_error="neural-bogus")
         if not err:
             sm.failures.append("invalid values: no error message")
@@ -429,6 +561,7 @@ def main():
     ap.add_argument("--kinds", default=None, help="comma-separated kinds (default: all the server lists)")
     ap.add_argument("--frames", type=int, default=30, help="frames per source")
     ap.add_argument("--build-timeout", type=float, default=300.0)
+    ap.add_argument("--score-frames", type=int, default=64, help="frames per format in the scoreboard step (>= 32 TAA warm-up + measurements)")
     ap.add_argument("--out", default="out/viewer-smoke")
     a = ap.parse_args()
     try:

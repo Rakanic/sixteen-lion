@@ -30,6 +30,8 @@ Other options:
 - `--flip cpu` forces the CPU FLIP worker even when `sixteen.flip_torch` imports.
 - `--left` / `--right` set the initial sources.
 - `--cache` sets how many built sources stay on the GPU (LRU, default 4).
+- `--reference` / `--every` set the scoreboard's initial reference source (default `original-stf`) and FLIP
+  cadence (default every 4th frame). Both are also in the page. See [Scoreboard](#scoreboard).
 
 Stop the server with Ctrl-C. It renders only while a browser tab is connected. When nothing changes it renders 64
 more frames, enough for TAA to converge, then idles.
@@ -50,6 +52,7 @@ to get the features below. A tab that was opened on an older server needs a relo
 | *Camera* dropdown | camera presets from `tools/render_bistro.py` `CAMERAS` |
 | H | toggle the HUD |
 | P | toggle the control panel |
+| M | open / close the scoreboard (also *Scoreboard* in the panel) |
 
 The control panel has these settings:
 
@@ -161,6 +164,8 @@ The HUD shows these numbers:
   - `FLIP worker`: the CPU FLIP worker time, when it is in use.
   - The size of each part.
 - **FLIP.** The mean FLIP of the frame, the colour max and the backend.
+- **scoreboard.** With the scoreboard open: whether a hidden reference side is rendered and its ms, and the FLIP
+  cadence and its ms. See [Scoreboard](#scoreboard).
 - **Memory.** For neural sources, the neural MiB against the BC MiB (top mip level) of the fitted materials, from
   `info["bytes"]`. When some materials' latents were requantized from the NVFP4 fit instead of trained for that
   format, the HUD says "requantized preview". It is not a quality number for that format.
@@ -174,6 +179,118 @@ The two GPUs on this machine are shared, and other jobs usually keep them at abo
 HUD then includes time spent waiting for those jobs, and the numbers jump from frame to frame. The HUD flags
 utilization of 80% or more. Use the HUD to compare sources side by side live. For real timings, use the benchmark
 tools (`tools/bench_*.py`).
+
+## Scoreboard
+
+Press M (or tick *Scoreboard* in the panel) to open a table that compares every source kind used in this session.
+Rows are sorted with the most recently shown first. The NVFP4 baseline row (`neural-v2`) is always there, and the
+*Δ nvfp4* columns compare each row against it. Deltas are green when better (smaller), red when worse, and grey
+when within 2%. *Export JSON* downloads the table, including the settings it was measured with. *Reset stats*
+clears the accuracy and speed numbers; memory stays. The *–* button hides the table, but measuring continues
+until the scoreboard is closed. Accuracy is measured only while the scoreboard is open. The speed columns come from
+the timing events every frame already records, so they also cover the time before it was opened.
+
+In the source column, `[L]` / `[R]` mark the sides a source is on now. The badges mean:
+
+- **nvfp4 baseline**: the `neural-v2` row.
+- **reference**: the reference source; "(hidden side)" means it is being rendered as an extra side.
+- **requantized preview**: some of that format's materials have no checkpoint trained for the format. Their
+  NVFP4-trained latents are requantized to it instead (`info["requantized"]`). **The accuracy of such a row is NOT
+  the accuracy of that format's own trained model.** With `out/bistro-v2` every `neural-<fmt>` row is a preview,
+  because only NVFP4 fits exist there. Memory is still that format's real storage.
+
+### Memory (fitted materials)
+
+- **MiB**: the latents and MLP of the fitted materials as stored (`info["bytes"]["neural"]`; see
+  `sixteen.render.decoders`). If `neural-v2` was never built, the baseline row's bytes come from the NVFP4 fit
+  checkpoints (`NeuralTexture.storage_bits`, the same numbers, read on the CPU in about 0.6 s when the scoreboard
+  first opens).
+- **vs BC**: neural bytes as a share of the top mip level of the shipped BC files of the same materials
+  (`info["bytes"]["bc_top"]`).
+- **Δ nvfp4**: MiB minus the baseline's, with the ratio in brackets.
+- `original` / `original-stf` have no neural bytes, so they show "-".
+
+### Accuracy: FLIP vs the reference
+
+- **What is compared.** The side's TAA-resolved 8-bit display image is compared with the reference source's image
+  of the same raster, jitter and TAA settings. The metric is LDR FLIP from `sixteen.flip_torch`, computed on the
+  GPU.
+- **Reference.** Picked in the scoreboard header. The default `original-stf` is the fair one: it uses the same
+  stochastic single-tap lookup and the same TAA as the neural decoders. `original` (trilinear) is smoother than
+  any stochastic source, so it adds the stochastic-filtering noise to every neural row.
+- **Pixels.**
+  - *fit*: pixels of the source's fitted (neural) materials only. The mask comes from the G-buffer material ids
+    and the source's `info["per_material"]` scene indices. Sources without fits use the fit directory's fitted
+    materials, so every row is measured on the same pixels.
+  - *all*: every pixel of the frame. Sky and unfitted materials match the reference, except within a few pixels of
+    the fitted materials, where FLIP's filters and TAA spread error across the border.
+- **fit mean / all mean.** Running means over all measured frames, pixel-weighted (sum of FLIP over the sum of
+  pixels). **fit last** is the newest measured frame. **fit px** is the share of the frame covered by fitted
+  materials, and **n** is the number of measured frames.
+- **Δ nvfp4.** The difference from the baseline's fit mean, with the ratio in brackets. Hover over *all mean* for
+  the all-pixel delta. The deltas compare like with like only when both rows were measured over similar views.
+  The running means cover every frame since the last reset, wherever the camera was.
+
+Where the reference image comes from:
+
+- **From the screen, at no extra cost.** This happens when the other side shows the reference kind: split with the
+  reference on the other side, or the FLIP view with the reference on the left. The FLIP view's own map is reused,
+  so it is measured every frame.
+- **From a hidden extra side otherwise.** The reference is rendered as one more side with its own TAA history. The
+  HUD shows "+1 hidden side" and its ms.
+  - With TAA on, the hidden side renders **every frame**, and its history is reset together with the measured
+    side's. Its history then covers the same frames and jitter offsets. *FLIP every N frames* (default 4) thins
+    only the FLIP itself.
+  - Why not render the reference only every Nth frame? Every 4th Halton jitter offset falls in the same quarter
+    of the pixel. A reference accumulated that way differs from a properly accumulated one by FLIP 0.019 to 0.022
+    on the fitted pixels of the first two camera presets with a still camera. That is more than neural-v2's own
+    error (0.016 to 0.020), and it inflated neural-v2's number by about 45%. N = 2 is just as bad.
+  - With TAA off there is no history, and the hidden side renders only on measured frames.
+- Frames are measured only once both images' TAA histories are at least 32 frames old. After a camera jump or a
+  source switch the first 32 frames are skipped.
+- A source shown next to the reference in split view is measured. The reference itself is not measured there.
+- In a single view, the reference kind is measured against its hidden copy. That is 0 with TAA on, because the
+  copy follows it frame for frame. It checks the pipeline.
+- The hidden side needs the realtime render path. With `neural-v1` or `--no-realtime` only on-screen pairs are
+  measured.
+
+How to read the numbers:
+
+- The neural decoders' real-time seeds differ from `original-stf`'s screen-index seeds, so part of a neural row's
+  FLIP is independent stochastic noise that TAA did not remove. The part is small. `neural-ref` decodes the same
+  fits through the atlas STF path, with `original-stf`'s own seeds. With a still camera, its fit FLIP was 0.0152 and
+  0.0190 on the first two camera presets, against neural-v2's 0.0161 and 0.0204. Absolute numbers are therefore a
+  little higher than seed-matched ones (`tools/bistro_compare.py`).
+- Requantized previews are not the per-format-trained models (see the badge above).
+
+### Speed
+
+Speeds are medians over the last 60 frames that showed the source.
+
+- **side ms**: GPU ms of the source's side, from CUDA events around its graph replay (texture and decode,
+  shading, TAA, uint8). The hidden reference side's frames count for the reference row; the tooltip says how many.
+- **decode**: the decoders' own ms. The `Renderer.render` path reports it; with CUDA graphs (the realtime path)
+  it does not exist, so it shows "-".
+- **frame ms**: whole-frame GPU ms, from raster to copy, with all sides on screen. The scoreboard's own work is
+  queued after the copy, so it is mostly not included. The previous frame's hidden side and FLIP can still delay
+  this frame's G-buffer pass on the same stream, mostly at every = 1. The HUD and the line above the table show
+  the scoreboard's cost separately.
+- **fps**: frames the server finished and handed to the clients per second while the source was on screen, idle
+  gaps excluded. A frame held for a slow client and then replaced by a newer one still counts, so with several
+  clients this follows the fastest one. The browser's own rate is *stream*.
+- **stream**: frames this browser drew per second while the source was on screen, as the median of 1 s samples.
+  This one does include the scoreboard's cost.
+- **Δ nvfp4**: side ms minus the baseline's, with the ratio in brackets.
+
+The cost of the scoreboard per frame:
+
+- the hidden side, if one is needed (`original-stf` is about 0.2 ms at 720p on a busy GPU);
+- one FLIP per measured pair on every Nth frame (about 1.4 ms at 720p unloaded, 2 to 6 ms with the GPU busy);
+- a readback of 3 numbers per measured pair into pinned memory, with its own event after the FLIP.
+
+No host synchronization is added. The render thread polls those events with `event.query()` and never waits on
+them. It folds the numbers once they are done and sends them as a separate `scoreboard` message at most 4 times per
+second.
 
 ## Smoke test
 
@@ -200,6 +317,19 @@ The smoke client connects like the browser and runs these steps:
    message and the controls reverted.
 8. A second client stops acking while frozen. The frame the server held back for it must arrive after its acks.
 9. It renders a view with nothing but sky.
+10. Scoreboard (run between steps 5 and 6). It opens the scoreboard with reference `original-stf` and cycles
+    `neural-v2` → `neural-mxfp8` → `neural-int4` with the camera moving. It checks the following:
+    - each frame used the hidden reference side and some frames were measured;
+    - each row has finite memory, FLIP and speed numbers, parsed strictly (NaN is rejected, as in the browser);
+    - the nvfp4 baseline row is present, and the deltas are computed;
+    - the requantized badge matches the frame header;
+    - unfitted pixels have much lower FLIP than fitted ones, which a mask flipped vertically would not give;
+    - `original-stf` against itself (every frame) is exactly 0;
+    - split and the FLIP view reuse the on-screen reference (no hidden side);
+    - *Reset stats* clears accuracy but keeps memory.
+
+    It saves the last scoreboard message as `scoreboard.json`. The invalid-values step also sends bad `reference`,
+    `every` and `scoreboard` values.
 
 It saves the composited frames and `smoke.json` into `--out` and prints per-source fps and stage ms. A kind that
 fails to build is listed as unavailable. The exit code is non-zero on any of these: timeouts, disconnects,
