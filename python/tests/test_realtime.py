@@ -131,7 +131,7 @@ def test_bins_cover_every_pixel_once_in_raster_order(rig):
 
 DENSE_KINDS = [("neural-v2", "bistro-v2", {}), ("neural-v2", "bistro-v2", {"base_mode": "trilinear"}),
                ("neural-mxfp8", "bistro-v2", {}), ("neural-v2-int8mlp", "smoke-int8mlp", {}),
-               ("original-stf", "bistro-v2", {}), ("original", "bistro-v2", {})]
+               ("original-stf", "bistro-v2", {}), ("original", "bistro-v2", {}), ("original-lod", "bistro-v2", {})]
 
 
 @pytest.mark.parametrize("kind,fit,kw", DENSE_KINDS, ids=lambda x: str(x) if not isinstance(x, dict) else "-".join(map(str, x.values())))

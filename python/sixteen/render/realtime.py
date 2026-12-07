@@ -139,7 +139,7 @@ def atlas_dense(src, uv, duv, mat, frame_t, idx=None, rng=None, mask=None, tex=N
     (-1 = no hit) over all N screen pixels in raster order; frame_t int32 [1] (device).
 
     idx, rng (device): only the pixels idx[rng[0] : rng[0] + rng[1]] (DecoderSource's unfitted range) are looked up
-    ("stf": by the fused kernel; "trilinear": densely, kept where `mask`). Results go to the rows of tex [N, 9] /
+    ("stf": by the fused kernel; "trilinear" and "lod": densely, kept where `mask`). Results go to the rows of tex [N, 9] /
     alpha [N] (allocated if None); same values as src.sample(...) with pixel_id = the screen index."""
     n = uv.shape[0]
     if tex is None:
@@ -154,7 +154,10 @@ def atlas_dense(src, uv, duv, mat, frame_t, idx=None, rng=None, mask=None, tex=N
         else:
             _ext().atlas_stf(uv.contiguous(), mat.contiguous(), idx, rng, frame_t, *maps, tex, alpha, 0)
         return tex, alpha
-    t, al = src.sample(uv, duv, mat.clamp(min=0), None, 0)  # trilinear: no seed
+    if src.mode == "lod":  # stochastic level + STF tap: seeds from the screen index, as sample() with pixel_id = arange
+        t, al = src.sample(uv, duv, mat.clamp(min=0), torch.arange(n, device=uv.device), frame_t)
+    else:
+        t, al = src.sample(uv, duv, mat.clamp(min=0), None, 0)  # trilinear: no seed
     if mask is None:
         tex.copy_(t)
         alpha.copy_(al)
