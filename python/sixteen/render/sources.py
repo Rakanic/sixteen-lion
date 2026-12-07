@@ -5,11 +5,21 @@
                 CUDA decoder); one texel per pixel per frame, averaged over
                 frames by TAA / accumulation. With a jittered camera this
                 converges to the box-filtered pixel footprint.
+`original-lod`  per-pixel resolution selection: LOD = log2(rho) (texels per pixel step, exactly as the
+                trilinear lookup computes it: `footprint_lod`), level floor(LOD) or floor(LOD) + 1 picked
+                stochastically with probability = the fractional part (stochastic trilinear), then the same
+                STF tap as `original-stf` inside that pyramid level. One texel per pixel per frame. LOD is
+                per map (maps have their own sizes); the level uniform (`level_uniform`) is one per pixel
+                and frame, shared by every map and by the neural LOD path (decoders.LodDecoderSource), so a
+                pixel picks the same level everywhere. Pixels with rho <= 1 equal `original-stf` bit for bit.
+                `max_level` clamps the LOD before the choice (e.g. 3 = only mips 1..3, as the neural path).
 """
 
 import torch
 
-from ..decoder import M32, _pcg, stf_texels
+from ..decoder import M32, _pcg, _uniform, stf_texels
+
+LEVEL_SALT = 0x27D4EB2F  # level uniform = _uniform(stf seed ^ LEVEL_SALT); differs from stf_texels' salts
 
 
 def bilinear_wrap_h(grid, uv):
@@ -28,11 +38,34 @@ def bilinear_wrap_h(grid, uv):
     return top * (1 - fy) + bot * fy
 
 
+def texels_per_pixel(duv, w, h):
+    """rho: texels per pixel step along the longer screen axis; duv [N, 4] = (du/dx, du/dy, dv/dx, dv/dy); w, h the
+    level-0 size (ints or per-pixel tensors)."""
+    return torch.maximum(torch.hypot(duv[:, 0] * w, duv[:, 2] * h), torch.hypot(duv[:, 1] * w, duv[:, 3] * h))
+
+
+def footprint_lod(duv, w, h, top):
+    """Isotropic LOD = log2(max(rho, 1)) clamped to `top` (the coarsest level: an int or a per-pixel float tensor).
+    The one LOD rule of every source: trilinear, original-lod and the neural LOD path."""
+    lod = torch.log2(texels_per_pixel(duv, w, h).clamp(min=1.0))
+    return torch.minimum(lod, top) if torch.is_tensor(top) else lod.clamp(0, top)
+
+
+def level_uniform(pixel_id, frame):
+    """Per-pixel uniform in [0, 1) for the stochastic level choice (independent of the STF tap's uniforms)."""
+    return _uniform(stf_seed(pixel_id, frame) ^ LEVEL_SALT)
+
+
+def stochastic_level(lod, u):
+    """floor(lod) + 1 with probability frac(lod), else floor(lod) (long). Never exceeds ceil(lod)."""
+    l0 = torch.floor(lod)
+    return (l0 + (u < (lod - l0)).to(lod.dtype)).long()
+
+
 def sample_trilinear(levels, uv, duv):
     """levels: pyramid list; uv [N, 2]; duv [N, 4] = (du/dx, du/dy, dv/dx, dv/dy) in uv units per pixel."""
     h, w = levels[0].shape[:2]
-    rho = torch.maximum(torch.hypot(duv[:, 0] * w, duv[:, 2] * h), torch.hypot(duv[:, 1] * w, duv[:, 3] * h))
-    lod = torch.log2(rho.clamp(min=1.0)).clamp(0, len(levels) - 1)
+    lod = footprint_lod(duv, w, h, len(levels) - 1)
     l0 = torch.floor(lod).long()
     fr = (lod - l0)[:, None]
     l1 = (l0 + 1).clamp(max=len(levels) - 1)
@@ -104,13 +137,17 @@ def _bilinear_pp(flat, off, w, h, uv):
 
 
 class AtlasSource:
-    """OriginalSource semantics (trilinear / stf) as one vectorized gather over a TextureAtlas."""
+    """OriginalSource semantics (trilinear / stf) and original-lod ("lod") as one vectorized gather over a TextureAtlas.
 
-    def __init__(self, atlas, mode="trilinear"):
-        assert mode in ("trilinear", "stf")
-        self.atlas, self.mode = atlas, mode
+    max_level ("lod" only): clamp the LOD to this level (None = the whole pyramid).
+    """
 
-    def _map(self, name, mat, uv, duv, seed):
+    def __init__(self, atlas, mode="trilinear", max_level=None):
+        assert mode in ("trilinear", "stf", "lod")
+        assert max_level is None or mode == "lod"
+        self.atlas, self.mode, self.max_level = atlas, mode, max_level
+
+    def _map(self, name, mat, uv, duv, seed, ulev=None):
         a = self.atlas
         flat, desc, nlev = a.flat[name], a.desc[name], a.nlev[name]
         d0 = desc[mat, 0]
@@ -119,9 +156,14 @@ class AtlasSource:
             t = stf_texels(uv, w, h, seed)
             return flat[d0[:, 0] + t].float()
         w0, h0 = d0[:, 1].float(), d0[:, 2].float()
-        rho = torch.maximum(torch.hypot(duv[:, 0] * w0, duv[:, 2] * h0), torch.hypot(duv[:, 1] * w0, duv[:, 3] * h0))
         top = (nlev[mat] - 1)
-        lod = torch.minimum(torch.log2(rho.clamp(min=1.0)), top.float())
+        if self.mode == "lod":
+            if self.max_level is not None:
+                top = top.clamp(max=self.max_level)
+            lev = stochastic_level(footprint_lod(duv, w0, h0, top.float()), ulev)
+            d = desc[mat, lev]
+            return flat[d[:, 0] + stf_texels(uv, d[:, 1], d[:, 2], seed)].float()
+        lod = footprint_lod(duv, w0, h0, top.float())
         l0 = torch.floor(lod).long()
         fr = (lod - l0)[:, None]
         l1 = torch.minimum(l0 + 1, top)
@@ -133,7 +175,8 @@ class AtlasSource:
     def sample(self, uv, duv, mat, pixel_id, frame=0):
         uv = torch.stack([uv[:, 0], 1.0 - uv[:, 1]], -1)
         duv = torch.stack([duv[:, 0], duv[:, 1], -duv[:, 2], -duv[:, 3]], -1)
-        seed = stf_seed(pixel_id, frame) if self.mode == "stf" else None
-        tex = torch.cat([self._map(n, mat, uv, duv, seed) for n in ("albedo", "normal", "arm")], -1)
-        alpha = self._map("alpha", mat, uv, duv, seed)[:, 0]
+        seed = stf_seed(pixel_id, frame) if self.mode in ("stf", "lod") else None
+        ulev = level_uniform(pixel_id, frame) if self.mode == "lod" else None
+        tex = torch.cat([self._map(n, mat, uv, duv, seed, ulev) for n in ("albedo", "normal", "arm")], -1)
+        alpha = self._map("alpha", mat, uv, duv, seed, ulev)[:, 0]
         return tex, alpha

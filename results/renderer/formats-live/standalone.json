@@ -1,0 +1,4901 @@
+{
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "fit": "out/bistro-bilerp4",
+ "size": [
+  1920,
+  1080
+ ],
+ "frames": 32,
+ "iters": 50,
+ "reps": 3,
+ "load_before": {
+  "gpus": [
+   "NVIDIA RTX PRO 6000 Blackwell Server Edition, 0, 0"
+  ],
+  "compute_apps": []
+ },
+ "materials": {
+  "Cloth": {
+   "index": 11,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3758784103393555,
+     "texture_ms": 0.14354368209838866
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.03417595103383064,
+     "psnr_texel": 40.05898898804694,
+     "render_ms": 0.6562963104248047,
+     "texture_ms": 0.4415296173095703
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.02652217261493206,
+     "psnr_texel": 41.475586853271636,
+     "render_ms": 0.690584945678711,
+     "texture_ms": 0.47010494232177735
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.02690316177904606,
+     "psnr_texel": 41.43994480499206,
+     "render_ms": 0.7008633422851562,
+     "texture_ms": 0.47960830688476563
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.042297255247831345,
+     "psnr_texel": 38.64301876870272,
+     "render_ms": 0.6923123168945312,
+     "texture_ms": 0.47463359832763674
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.026601212099194527,
+     "psnr_texel": 41.46449243680797,
+     "render_ms": 0.7104121398925781,
+     "texture_ms": 0.489106559753418
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02752218209207058,
+     "psnr_texel": 41.37754992264141,
+     "render_ms": 0.7050406646728515,
+     "texture_ms": 0.48483776092529296
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.027448978275060654,
+     "psnr_texel": 41.38563088574515,
+     "render_ms": 0.9154265594482421,
+     "texture_ms": 0.699016342163086
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.03377354145050049,
+     "psnr_texel": 40.34895175018127,
+     "render_ms": 0.6943539428710938,
+     "texture_ms": 0.47356353759765624
+    }
+   }
+  },
+  "CookieJar_Cookies": {
+   "index": 6,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3735212707519531,
+     "texture_ms": 0.14302656173706055
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01904103346168995,
+     "psnr_texel": 46.67696628746161,
+     "render_ms": 0.6571347045898438,
+     "texture_ms": 0.4399270248413086
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.015603317879140377,
+     "psnr_texel": 47.72658921045818,
+     "render_ms": 0.6902124786376953,
+     "texture_ms": 0.46916606903076175
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.01581891067326069,
+     "psnr_texel": 47.71404729301067,
+     "render_ms": 0.6994796752929687,
+     "texture_ms": 0.47973247528076174
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.028178423643112183,
+     "psnr_texel": 45.11760693988258,
+     "render_ms": 0.6917696380615235,
+     "texture_ms": 0.4730899047851562
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01565506123006344,
+     "psnr_texel": 47.736375496319575,
+     "render_ms": 0.7060691070556641,
+     "texture_ms": 0.48794944763183595
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.016183914616703987,
+     "psnr_texel": 47.59561506169134,
+     "render_ms": 0.6997952270507812,
+     "texture_ms": 0.48378303527832034
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.01617533341050148,
+     "psnr_texel": 47.622494205169744,
+     "render_ms": 0.914307861328125,
+     "texture_ms": 0.6962911987304687
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.02020173706114292,
+     "psnr_texel": 46.602390967942206,
+     "render_ms": 0.692639389038086,
+     "texture_ms": 0.472342414855957
+    }
+   }
+  },
+  "Cutlery_chrome": {
+   "index": 15,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36248897552490233,
+     "texture_ms": 0.140000638961792
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.005907445680350065,
+     "psnr_texel": 57.081184808846295,
+     "render_ms": 0.6593170928955078,
+     "texture_ms": 0.4420729446411133
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.005414198152720928,
+     "psnr_texel": 57.02457450129466,
+     "render_ms": 0.6916851043701172,
+     "texture_ms": 0.47117057800292966
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.0053404164500534534,
+     "psnr_texel": 57.02305374629308,
+     "render_ms": 0.6972217559814453,
+     "texture_ms": 0.4800537490844727
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.005207234062254429,
+     "psnr_texel": 57.21258761901454,
+     "render_ms": 0.6857727813720703,
+     "texture_ms": 0.46926399230957033
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0053439014591276646,
+     "psnr_texel": 56.98918116914093,
+     "render_ms": 0.6950188446044921,
+     "texture_ms": 0.4748531341552734
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.005532324314117432,
+     "psnr_texel": 56.77396780330086,
+     "render_ms": 0.6914796447753906,
+     "texture_ms": 0.4717350387573242
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.005497392266988754,
+     "psnr_texel": 56.867628603138996,
+     "render_ms": 0.8940908813476562,
+     "texture_ms": 0.6771891021728516
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.00549376429989934,
+     "psnr_texel": 56.89580422500727,
+     "render_ms": 0.6825625610351562,
+     "texture_ms": 0.46292991638183595
+    }
+   }
+  },
+  "Cutlery_details": {
+   "index": 16,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3633241653442383,
+     "texture_ms": 0.1406272029876709
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.005004259292036295,
+     "psnr_texel": 57.4565350726028,
+     "render_ms": 0.6587110137939454,
+     "texture_ms": 0.4408358383178711
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.0020862522069364786,
+     "psnr_texel": 61.20971723705161,
+     "render_ms": 0.6786252593994141,
+     "texture_ms": 0.4567705535888672
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.002003526547923684,
+     "psnr_texel": 61.173758835456695,
+     "render_ms": 0.6876338958740235,
+     "texture_ms": 0.46665470123291014
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.003282766090705991,
+     "psnr_texel": 57.681932271825396,
+     "render_ms": 0.6793075561523437,
+     "texture_ms": 0.46068992614746096
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.001957912929356098,
+     "psnr_texel": 61.16670796052056,
+     "render_ms": 0.6920896148681641,
+     "texture_ms": 0.4741977691650391
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0023368755355477333,
+     "psnr_texel": 60.70168047042973,
+     "render_ms": 0.6793561553955079,
+     "texture_ms": 0.46260414123535154
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.002278107451274991,
+     "psnr_texel": 60.75898356307639,
+     "render_ms": 0.8798400115966797,
+     "texture_ms": 0.6670553588867187
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.0030216167215257883,
+     "psnr_texel": 58.55724357883613,
+     "render_ms": 0.6701798248291015,
+     "texture_ms": 0.4544140625
+    }
+   }
+  },
+  "MASTER_Bistro_Main_Door": {
+   "index": 66,
+   "bc_bytes": 8388608,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3820032119750977,
+     "texture_ms": 0.1435647964477539
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.02000228688120842,
+     "psnr_texel": 45.411758840886804,
+     "render_ms": 0.6564543914794921,
+     "texture_ms": 0.43358592987060546
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.017526807263493538,
+     "psnr_texel": 47.042705880579334,
+     "render_ms": 0.6647154998779297,
+     "texture_ms": 0.4484454345703125
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.017620135098695755,
+     "psnr_texel": 47.03293362457093,
+     "render_ms": 0.674803237915039,
+     "texture_ms": 0.46011905670166015
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.024919897317886353,
+     "psnr_texel": 44.43886680688089,
+     "render_ms": 0.6670175933837891,
+     "texture_ms": 0.4519807815551758
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.017559977248311043,
+     "psnr_texel": 47.02741699372967,
+     "render_ms": 0.6814918518066406,
+     "texture_ms": 0.46514430999755857
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01789533533155918,
+     "psnr_texel": 46.947628183880845,
+     "render_ms": 0.6785874938964844,
+     "texture_ms": 0.4625247955322266
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.01783539168536663,
+     "psnr_texel": 46.94530010992483,
+     "render_ms": 0.881080322265625,
+     "texture_ms": 0.6686150360107422
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.02000737376511097,
+     "psnr_texel": 45.88169317258064,
+     "render_ms": 0.668439712524414,
+     "texture_ms": 0.453238410949707
+    }
+   }
+  },
+  "MASTER_Concrete": {
+   "index": 69,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3735398483276367,
+     "texture_ms": 0.1434169578552246
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.03633306175470352,
+     "psnr_texel": 38.38684962221271,
+     "render_ms": 0.6489485168457031,
+     "texture_ms": 0.4335334396362305
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.03180088475346565,
+     "psnr_texel": 38.99486684041813,
+     "render_ms": 0.6640473937988282,
+     "texture_ms": 0.4487801742553711
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.031915370374917984,
+     "psnr_texel": 38.985859870372195,
+     "render_ms": 0.6741222381591797,
+     "texture_ms": 0.45962814331054686
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.04021640494465828,
+     "psnr_texel": 37.68056527524265,
+     "render_ms": 0.6671456146240234,
+     "texture_ms": 0.4535232162475586
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.031786929816007614,
+     "psnr_texel": 38.98936236470534,
+     "render_ms": 0.6813426971435547,
+     "texture_ms": 0.4662374496459961
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.03210719674825668,
+     "psnr_texel": 38.96384100084167,
+     "render_ms": 0.6783846282958984,
+     "texture_ms": 0.4632556915283203
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.03211604058742523,
+     "psnr_texel": 38.960914198468224,
+     "render_ms": 0.8797222137451172,
+     "texture_ms": 0.668458251953125
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.035468559712171555,
+     "psnr_texel": 38.51942876183767,
+     "render_ms": 0.6688038635253907,
+     "texture_ms": 0.4535942459106445
+    }
+   }
+  },
+  "MASTER_Concrete1": {
+   "index": 70,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3725516891479492,
+     "texture_ms": 0.14328831672668457
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.02230227179825306,
+     "psnr_texel": 47.952134439906104,
+     "render_ms": 0.6500281524658204,
+     "texture_ms": 0.43164863586425783
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.018462637439370155,
+     "psnr_texel": 49.16418289570936,
+     "render_ms": 0.6645951843261719,
+     "texture_ms": 0.44975742340087893
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.018600575625896454,
+     "psnr_texel": 49.17437861966388,
+     "render_ms": 0.6743897247314453,
+     "texture_ms": 0.4596672058105469
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.031827662140131,
+     "psnr_texel": 45.64621431647254,
+     "render_ms": 0.6677734375,
+     "texture_ms": 0.45353214263916014
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0185223538428545,
+     "psnr_texel": 49.154185946402166,
+     "render_ms": 0.6823846435546875,
+     "texture_ms": 0.46694465637207033
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.019785838201642036,
+     "psnr_texel": 48.945872335532556,
+     "render_ms": 0.6781491088867188,
+     "texture_ms": 0.46297153472900393
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.019657257944345474,
+     "psnr_texel": 48.9430392397809,
+     "render_ms": 0.8807884979248047,
+     "texture_ms": 0.6696012878417968
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.026417052373290062,
+     "psnr_texel": 47.43657677164813,
+     "render_ms": 0.6690918731689454,
+     "texture_ms": 0.4542643356323242
+    }
+   }
+  },
+  "MASTER_Concrete_Grooved": {
+   "index": 68,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3707699203491211,
+     "texture_ms": 0.14354496002197265
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.0407329685986042,
+     "psnr_texel": 36.35926047274395,
+     "render_ms": 0.6280652618408203,
+     "texture_ms": 0.4171257781982422
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.03606942296028137,
+     "psnr_texel": 36.650768166645975,
+     "render_ms": 0.6637216186523438,
+     "texture_ms": 0.4495935821533203
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.036149006336927414,
+     "psnr_texel": 36.64219156036568,
+     "render_ms": 0.6737996673583985,
+     "texture_ms": 0.45933631896972654
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.046778108924627304,
+     "psnr_texel": 35.30724351929451,
+     "render_ms": 0.6663238525390625,
+     "texture_ms": 0.4534540939331055
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.036089666187763214,
+     "psnr_texel": 36.64655512156735,
+     "render_ms": 0.6812332916259766,
+     "texture_ms": 0.46666431427001953
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.03653406351804733,
+     "psnr_texel": 36.60406933060855,
+     "render_ms": 0.6777081298828125,
+     "texture_ms": 0.4635039901733398
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.0365009531378746,
+     "psnr_texel": 36.60277358882396,
+     "render_ms": 0.8794303894042969,
+     "texture_ms": 0.6689663696289062
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.040957141667604446,
+     "psnr_texel": 36.00403247629566,
+     "render_ms": 0.6678873443603516,
+     "texture_ms": 0.4548652648925781
+    }
+   }
+  },
+  "MASTER_Concrete_Yellow": {
+   "index": 67,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35973182678222654,
+     "texture_ms": 0.13610688209533692
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.024364642798900604,
+     "psnr_texel": 45.10399449641808,
+     "render_ms": 0.629543685913086,
+     "texture_ms": 0.4173369598388672
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.023884708061814308,
+     "psnr_texel": 45.83073068884116,
+     "render_ms": 0.6657459259033203,
+     "texture_ms": 0.4489401626586914
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.023980513215065002,
+     "psnr_texel": 45.80833410388645,
+     "render_ms": 0.6749068450927734,
+     "texture_ms": 0.4588025665283203
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.028016075491905212,
+     "psnr_texel": 42.5108948539993,
+     "render_ms": 0.6677254486083984,
+     "texture_ms": 0.45208831787109377
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.023988522589206696,
+     "psnr_texel": 45.83379643369998,
+     "render_ms": 0.6828575897216796,
+     "texture_ms": 0.4665235137939453
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.023944854736328125,
+     "psnr_texel": 45.78583418489542,
+     "render_ms": 0.6802438354492187,
+     "texture_ms": 0.4636857604980469
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.02388402633368969,
+     "psnr_texel": 45.78174412071285,
+     "render_ms": 0.8813606262207031,
+     "texture_ms": 0.6690092468261719
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.024642763659358025,
+     "psnr_texel": 44.97765023114674,
+     "render_ms": 0.6692921447753907,
+     "texture_ms": 0.4548441696166992
+    }
+   }
+  },
+  "MASTER_Glass_Exterior": {
+   "index": 65,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35928321838378907,
+     "texture_ms": 0.13527551651000977
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01293862797319889,
+     "psnr_texel": 54.025704199326995,
+     "render_ms": 0.6294271850585937,
+     "texture_ms": 0.4188601684570312
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010756853967905045,
+     "psnr_texel": 54.93024936534794,
+     "render_ms": 0.6648512268066407,
+     "texture_ms": 0.44857662200927734
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010859210044145584,
+     "psnr_texel": 54.89152139696593,
+     "render_ms": 0.6756076812744141,
+     "texture_ms": 0.4590086364746094
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.014973043464124203,
+     "psnr_texel": 53.7815201132159,
+     "render_ms": 0.6681766510009766,
+     "texture_ms": 0.4532511901855469
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010784340091049671,
+     "psnr_texel": 54.92699146236437,
+     "render_ms": 0.681871337890625,
+     "texture_ms": 0.46623809814453127
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010954806581139565,
+     "psnr_texel": 54.865559956204606,
+     "render_ms": 0.6784921264648438,
+     "texture_ms": 0.46395584106445314
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010930266231298447,
+     "psnr_texel": 54.868392476574186,
+     "render_ms": 0.880052490234375,
+     "texture_ms": 0.6688301086425781
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.012310786172747612,
+     "psnr_texel": 54.333080477215354,
+     "render_ms": 0.669780502319336,
+     "texture_ms": 0.454266242980957
+    }
+   }
+  },
+  "MASTER_Interior_01_Brushed_Metal": {
+   "index": 30,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36085182189941406,
+     "texture_ms": 0.13600576400756836
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.011243651621043682,
+     "psnr_texel": 54.64346753970765,
+     "render_ms": 0.6310771179199218,
+     "texture_ms": 0.4202534484863281
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010769238695502281,
+     "psnr_texel": 54.975269527713294,
+     "render_ms": 0.6669036865234375,
+     "texture_ms": 0.4497100830078125
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010793302208185196,
+     "psnr_texel": 54.9811026338989,
+     "render_ms": 0.6762828826904297,
+     "texture_ms": 0.4620800018310547
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.012902879156172276,
+     "psnr_texel": 54.256582089702114,
+     "render_ms": 0.6690534210205078,
+     "texture_ms": 0.4541856002807617
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010803689248859882,
+     "psnr_texel": 54.973620813775746,
+     "render_ms": 0.6828025817871094,
+     "texture_ms": 0.46664382934570314
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010930542834103107,
+     "psnr_texel": 54.871899571403006,
+     "render_ms": 0.6799231719970703,
+     "texture_ms": 0.46518463134765625
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010895875282585621,
+     "psnr_texel": 54.92731480887456,
+     "render_ms": 0.8823379516601563,
+     "texture_ms": 0.6686994934082031
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.011666111648082733,
+     "psnr_texel": 54.70447611836967,
+     "render_ms": 0.6707513427734375,
+     "texture_ms": 0.4568479919433594
+    }
+   }
+  },
+  "MASTER_Interior_01_Floor_Tile_Hexagonal_BLENDSHADER": {
+   "index": 33,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35813953399658205,
+     "texture_ms": 0.1358892822265625
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.02701646275818348,
+     "psnr_texel": 47.14728617952623,
+     "render_ms": 0.631550064086914,
+     "texture_ms": 0.41985279083251953
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.021364426240324974,
+     "psnr_texel": 49.53345180952182,
+     "render_ms": 0.6653056335449219,
+     "texture_ms": 0.4510220718383789
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.021479781717061996,
+     "psnr_texel": 49.52452822922186,
+     "render_ms": 0.6759379577636718,
+     "texture_ms": 0.46233856201171875
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03153808414936066,
+     "psnr_texel": 46.10799043264656,
+     "render_ms": 0.6688191986083984,
+     "texture_ms": 0.4548006439208984
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02137330174446106,
+     "psnr_texel": 49.53495304130497,
+     "render_ms": 0.6836716461181641,
+     "texture_ms": 0.46748287200927735
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.022486306726932526,
+     "psnr_texel": 49.28902223943606,
+     "render_ms": 0.6800006103515625,
+     "texture_ms": 0.46576255798339844
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.022440370172262192,
+     "psnr_texel": 49.308917246312795,
+     "render_ms": 0.8822061157226563,
+     "texture_ms": 0.670096664428711
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.02822842076420784,
+     "psnr_texel": 47.32699228030279,
+     "render_ms": 0.6705414581298829,
+     "texture_ms": 0.4561062240600586
+    }
+   }
+  },
+  "MASTER_Interior_01_Frozen_Glass": {
+   "index": 32,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3522796630859375,
+     "texture_ms": 0.13038016319274903
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.008429162204265594,
+     "psnr_texel": 48.85247467717164,
+     "render_ms": 0.6302188873291016,
+     "texture_ms": 0.4189868927001953
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.004107461776584387,
+     "psnr_texel": 49.77314922409475,
+     "render_ms": 0.6657299041748047,
+     "texture_ms": 0.4506047821044922
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.004313917830586433,
+     "psnr_texel": 49.74460232405179,
+     "render_ms": 0.6747430419921875,
+     "texture_ms": 0.46126144409179687
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.011179907247424126,
+     "psnr_texel": 46.42331386057605,
+     "render_ms": 0.667438735961914,
+     "texture_ms": 0.45451648712158205
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.004118976183235645,
+     "psnr_texel": 49.76128679666318,
+     "render_ms": 0.6824031829833984,
+     "texture_ms": 0.467380485534668
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.004279748536646366,
+     "psnr_texel": 49.853265439933466,
+     "render_ms": 0.679359359741211,
+     "texture_ms": 0.46531070709228517
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.0044132499024271965,
+     "psnr_texel": 49.67440211035513,
+     "render_ms": 0.8811084747314453,
+     "texture_ms": 0.6696403503417969
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.006918144878000021,
+     "psnr_texel": 48.48915342179233,
+     "render_ms": 0.6690303802490234,
+     "texture_ms": 0.4559097671508789
+    }
+   }
+  },
+  "MASTER_Interior_01_Grid": {
+   "index": 29,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35346431732177735,
+     "texture_ms": 0.13158016204833983
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.009993992745876312,
+     "psnr_texel": 51.900545314554726,
+     "render_ms": 0.6320755386352539,
+     "texture_ms": 0.41814273834228516
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.003848097985610366,
+     "psnr_texel": 56.75255136702998,
+     "render_ms": 0.6677247619628907,
+     "texture_ms": 0.44949825286865236
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.0038859450723975897,
+     "psnr_texel": 56.69084545800701,
+     "render_ms": 0.6775110626220703,
+     "texture_ms": 0.4611833572387695
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.009447142481803894,
+     "psnr_texel": 52.714376040373956,
+     "render_ms": 0.6691353607177735,
+     "texture_ms": 0.45537151336669923
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0038209250196814537,
+     "psnr_texel": 56.686366413751884,
+     "render_ms": 0.6847500610351562,
+     "texture_ms": 0.4678022384643555
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.004945920780301094,
+     "psnr_texel": 56.144043742357,
+     "render_ms": 0.6818675231933594,
+     "texture_ms": 0.4639564895629883
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.0047736987471580505,
+     "psnr_texel": 56.20624288569034,
+     "render_ms": 0.8823423767089844,
+     "texture_ms": 0.6690918731689454
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.007722796406596899,
+     "psnr_texel": 53.511553328935776,
+     "render_ms": 0.6711564636230469,
+     "texture_ms": 0.45523326873779296
+    }
+   }
+  },
+  "MASTER_Interior_01_Grid1": {
+   "index": 36,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36264575958251954,
+     "texture_ms": 0.13533439636230468
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01093254704028368,
+     "psnr_texel": 50.70072062220057,
+     "render_ms": 0.632501106262207,
+     "texture_ms": 0.41827518463134766
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.009257830679416656,
+     "psnr_texel": 54.77263474971251,
+     "render_ms": 0.6674797058105468,
+     "texture_ms": 0.450450553894043
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.00926315039396286,
+     "psnr_texel": 54.73858269947484,
+     "render_ms": 0.677259521484375,
+     "texture_ms": 0.46169471740722656
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.011900464072823524,
+     "psnr_texel": 50.64873007488529,
+     "render_ms": 0.66984130859375,
+     "texture_ms": 0.4542937469482422
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.009253865107893944,
+     "psnr_texel": 54.75138335645953,
+     "render_ms": 0.6836268615722656,
+     "texture_ms": 0.4677939224243164
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.00945531576871872,
+     "psnr_texel": 54.0866793121772,
+     "render_ms": 0.6809932708740234,
+     "texture_ms": 0.4636198425292969
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.009454046376049519,
+     "psnr_texel": 54.15441012428467,
+     "render_ms": 0.8832243347167968,
+     "texture_ms": 0.6692185974121094
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.010888040997087955,
+     "psnr_texel": 51.19100057835997,
+     "render_ms": 0.67112060546875,
+     "texture_ms": 0.45501247406005857
+    }
+   }
+  },
+  "MASTER_Interior_01_Material": {
+   "index": 37,
+   "bc_bytes": 2097409,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35467071533203126,
+     "texture_ms": 0.13437055587768554
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.014369793236255646,
+     "psnr_texel": 53.940986523765886,
+     "render_ms": 0.6313779067993164,
+     "texture_ms": 0.4186105728149414
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.00813219416886568,
+     "psnr_texel": 56.631259501871796,
+     "render_ms": 0.6661478424072266,
+     "texture_ms": 0.45022335052490237
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.00866828951984644,
+     "psnr_texel": 56.557718647653786,
+     "render_ms": 0.6762220764160156,
+     "texture_ms": 0.46219390869140625
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.019175780937075615,
+     "psnr_texel": 52.57463854436246,
+     "render_ms": 0.6691629028320313,
+     "texture_ms": 0.4532217788696289
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.008323675021529198,
+     "psnr_texel": 56.596829159648145,
+     "render_ms": 0.6823705291748047,
+     "texture_ms": 0.4662015914916992
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010310284793376923,
+     "psnr_texel": 56.30210009581415,
+     "render_ms": 0.6803059387207031,
+     "texture_ms": 0.4638694381713867
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010301432572305202,
+     "psnr_texel": 56.266885380197806,
+     "render_ms": 0.8810438537597656,
+     "texture_ms": 0.6682879638671875
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.015342270024120808,
+     "psnr_texel": 54.554388326576955,
+     "render_ms": 0.6700608062744141,
+     "texture_ms": 0.45635841369628904
+    }
+   }
+  },
+  "MASTER_Interior_01_Paris_Bartrim": {
+   "index": 34,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3594508743286133,
+     "texture_ms": 0.13521023750305175
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.028808696195483208,
+     "psnr_texel": 42.186645050718184,
+     "render_ms": 0.6322246551513672,
+     "texture_ms": 0.4207622528076172
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.02113034389913082,
+     "psnr_texel": 43.35823994906327,
+     "render_ms": 0.6663327789306641,
+     "texture_ms": 0.44985408782958985
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.0213460773229599,
+     "psnr_texel": 43.344060109488474,
+     "render_ms": 0.6772531127929687,
+     "texture_ms": 0.46214401245117187
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03296617045998573,
+     "psnr_texel": 41.500796704126586,
+     "render_ms": 0.6698054504394532,
+     "texture_ms": 0.4552159881591797
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.021231302991509438,
+     "psnr_texel": 43.34618548472994,
+     "render_ms": 0.6839231872558593,
+     "texture_ms": 0.4676883316040039
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.022513391450047493,
+     "psnr_texel": 43.2826388791813,
+     "render_ms": 0.6809651184082032,
+     "texture_ms": 0.4653849411010742
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.022456008940935135,
+     "psnr_texel": 43.27006580818795,
+     "render_ms": 0.8801631927490234,
+     "texture_ms": 0.6675846099853515
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.028711047023534775,
+     "psnr_texel": 42.352897147050086,
+     "render_ms": 0.6708172607421875,
+     "texture_ms": 0.4561190414428711
+    }
+   }
+  },
+  "MASTER_Interior_01_Plaster": {
+   "index": 24,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36022655487060545,
+     "texture_ms": 0.13601984024047853
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.047304149717092514,
+     "psnr_texel": 34.463384824106306,
+     "render_ms": 0.6299910354614258,
+     "texture_ms": 0.41844417572021486
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.04636451229453087,
+     "psnr_texel": 35.02928273796066,
+     "render_ms": 0.6656543731689453,
+     "texture_ms": 0.44958847045898437
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.04638427123427391,
+     "psnr_texel": 35.02177754347908,
+     "render_ms": 0.6740672302246093,
+     "texture_ms": 0.46091518402099607
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.05122217535972595,
+     "psnr_texel": 33.59529226348684,
+     "render_ms": 0.6671270751953124,
+     "texture_ms": 0.45389633178710936
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.046359799802303314,
+     "psnr_texel": 35.02601121537598,
+     "render_ms": 0.6818150329589844,
+     "texture_ms": 0.4668697738647461
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.04645642638206482,
+     "psnr_texel": 34.98561995595955,
+     "render_ms": 0.6786227416992188,
+     "texture_ms": 0.46346111297607423
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.046417154371738434,
+     "psnr_texel": 35.02705479387973,
+     "render_ms": 0.8804582214355469,
+     "texture_ms": 0.6691622161865234
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.04784353822469711,
+     "psnr_texel": 34.487957582837645,
+     "render_ms": 0.6684358215332031,
+     "texture_ms": 0.45503360748291016
+    }
+   }
+  },
+  "MASTER_Interior_01_Plaster2": {
+   "index": 31,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35978240966796876,
+     "texture_ms": 0.13616000175476073
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.047304149717092514,
+     "psnr_texel": 34.463384824106306,
+     "render_ms": 0.6310796737670898,
+     "texture_ms": 0.41889278411865233
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.04636451229453087,
+     "psnr_texel": 35.02928273796066,
+     "render_ms": 0.6661215972900391,
+     "texture_ms": 0.44955902099609374
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.04638427123427391,
+     "psnr_texel": 35.02177754347908,
+     "render_ms": 0.6759552001953125,
+     "texture_ms": 0.46130496978759766
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.05122217535972595,
+     "psnr_texel": 33.59529226348684,
+     "render_ms": 0.6684262084960938,
+     "texture_ms": 0.45558719635009765
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.046359799802303314,
+     "psnr_texel": 35.02601121537598,
+     "render_ms": 0.6840850830078125,
+     "texture_ms": 0.469694709777832
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.04645642638206482,
+     "psnr_texel": 34.98561995595955,
+     "render_ms": 0.6801561737060546,
+     "texture_ms": 0.4658086395263672
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.046417154371738434,
+     "psnr_texel": 35.02705479387973,
+     "render_ms": 0.8833984375,
+     "texture_ms": 0.6714733123779297
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.04784353822469711,
+     "psnr_texel": 34.487957582837645,
+     "render_ms": 0.6706668853759765,
+     "texture_ms": 0.4565708923339844
+    }
+   }
+  },
+  "MASTER_Interior_01_Plaster_Red": {
+   "index": 27,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3593446350097656,
+     "texture_ms": 0.13518719673156737
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.04175618663430214,
+     "psnr_texel": 36.352122702802255,
+     "render_ms": 0.6313459014892578,
+     "texture_ms": 0.41819393157958984
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.04167310148477554,
+     "psnr_texel": 37.342657997272106,
+     "render_ms": 0.6662290954589843,
+     "texture_ms": 0.4505408096313477
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.041675444692373276,
+     "psnr_texel": 37.336501191546766,
+     "render_ms": 0.6757440185546875,
+     "texture_ms": 0.4602329635620117
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.04509522393345833,
+     "psnr_texel": 35.212372879407475,
+     "render_ms": 0.6695999908447265,
+     "texture_ms": 0.4546451187133789
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.04167434200644493,
+     "psnr_texel": 37.34277967321041,
+     "render_ms": 0.6829261016845704,
+     "texture_ms": 0.4673286437988281
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.041733283549547195,
+     "psnr_texel": 37.2794340900049,
+     "render_ms": 0.6799295806884765,
+     "texture_ms": 0.4637113571166992
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.041722021996974945,
+     "psnr_texel": 37.283813391028346,
+     "render_ms": 0.8831782531738281,
+     "texture_ms": 0.6692729949951172
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.04269343987107277,
+     "psnr_texel": 36.43413467182336,
+     "render_ms": 0.671075210571289,
+     "texture_ms": 0.4556940841674805
+    }
+   }
+  },
+  "MASTER_Interior_01_Wood": {
+   "index": 25,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36067905426025393,
+     "texture_ms": 0.13589311599731446
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.019454194232821465,
+     "psnr_texel": 49.64806779133238,
+     "render_ms": 0.6313183975219726,
+     "texture_ms": 0.4194655990600586
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.01453328225761652,
+     "psnr_texel": 51.411645272935246,
+     "render_ms": 0.6657119750976562,
+     "texture_ms": 0.44953857421875
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.014595163986086845,
+     "psnr_texel": 51.391622148070404,
+     "render_ms": 0.6767270660400391,
+     "texture_ms": 0.46164798736572266
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.024778733029961586,
+     "psnr_texel": 48.29805119967652,
+     "render_ms": 0.6684371185302734,
+     "texture_ms": 0.45410369873046874
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.014535383321344852,
+     "psnr_texel": 51.399259696369256,
+     "render_ms": 0.6819821166992187,
+     "texture_ms": 0.46591678619384763
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0151709308847785,
+     "psnr_texel": 51.31888531299333,
+     "render_ms": 0.6797177886962891,
+     "texture_ms": 0.4627756881713867
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.015157691203057766,
+     "psnr_texel": 51.354015184650365,
+     "render_ms": 0.8826067352294922,
+     "texture_ms": 0.6696717071533204
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.020201008766889572,
+     "psnr_texel": 49.980295452023725,
+     "render_ms": 0.6691123199462891,
+     "texture_ms": 0.45377281188964846
+    }
+   }
+  },
+  "MASTER_Interior_01_Wooden_stuco": {
+   "index": 26,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36010238647460935,
+     "texture_ms": 0.135413761138916
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.02826737053692341,
+     "psnr_texel": 45.556424410881746,
+     "render_ms": 0.6310156631469727,
+     "texture_ms": 0.41922817230224607
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.022880030795931816,
+     "psnr_texel": 47.19590916820819,
+     "render_ms": 0.6653523254394531,
+     "texture_ms": 0.44881343841552734
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.023024804890155792,
+     "psnr_texel": 47.17380234074423,
+     "render_ms": 0.6766809844970703,
+     "texture_ms": 0.4611494445800781
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03601769730448723,
+     "psnr_texel": 43.84467155445901,
+     "render_ms": 0.6688883209228516,
+     "texture_ms": 0.4535347366333008
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02289632521569729,
+     "psnr_texel": 47.18947898923166,
+     "render_ms": 0.6832422637939453,
+     "texture_ms": 0.4680428695678711
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.023590315133333206,
+     "psnr_texel": 47.059606727950964,
+     "render_ms": 0.6808370971679687,
+     "texture_ms": 0.463741455078125
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.023527679964900017,
+     "psnr_texel": 47.082552944485094,
+     "render_ms": 0.8825753784179687,
+     "texture_ms": 0.669837417602539
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.02911088429391384,
+     "psnr_texel": 45.834700957382786,
+     "render_ms": 0.6703667449951172,
+     "texture_ms": 0.45512702941894534
+    }
+   }
+  },
+  "MASTER_Wood_Painted3": {
+   "index": 28,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3588838577270508,
+     "texture_ms": 0.1357747173309326
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.011731072328984737,
+     "psnr_texel": 52.32688463586914,
+     "render_ms": 0.6298777770996093,
+     "texture_ms": 0.41959423065185547
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010205320082604885,
+     "psnr_texel": 52.808749949738825,
+     "render_ms": 0.6647660827636719,
+     "texture_ms": 0.4491545486450195
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010223686695098877,
+     "psnr_texel": 52.81184647449706,
+     "render_ms": 0.674676513671875,
+     "texture_ms": 0.46037376403808594
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.013696362264454365,
+     "psnr_texel": 52.29993390121277,
+     "render_ms": 0.6675033569335938,
+     "texture_ms": 0.4537395095825195
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010211138054728508,
+     "psnr_texel": 52.80938122170141,
+     "render_ms": 0.681164779663086,
+     "texture_ms": 0.46697856903076174
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010296573862433434,
+     "psnr_texel": 52.79981602139847,
+     "render_ms": 0.6801171112060547,
+     "texture_ms": 0.4654348754882813
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010339475236833096,
+     "psnr_texel": 52.84899875176335,
+     "render_ms": 0.879959716796875,
+     "texture_ms": 0.6698451232910156
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.011612772941589355,
+     "psnr_texel": 52.63331249091394,
+     "render_ms": 0.6688678741455079,
+     "texture_ms": 0.45488895416259767
+    }
+   }
+  },
+  "Metal_Bronze_01": {
+   "index": 62,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3524224090576172,
+     "texture_ms": 0.13154687881469726
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.005285096354782581,
+     "psnr_texel": 51.63778257494337,
+     "render_ms": 0.6295878219604493,
+     "texture_ms": 0.41626815795898436
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.0033532637171447277,
+     "psnr_texel": 51.86168450871033,
+     "render_ms": 0.665191650390625,
+     "texture_ms": 0.4488729476928711
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.0035483702085912228,
+     "psnr_texel": 51.86506251184946,
+     "render_ms": 0.6754041290283204,
+     "texture_ms": 0.4600787353515625
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.003565387101843953,
+     "psnr_texel": 51.770828447797555,
+     "render_ms": 0.6678643035888672,
+     "texture_ms": 0.4536140823364258
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.00352011458016932,
+     "psnr_texel": 51.86720435638933,
+     "render_ms": 0.6824479675292969,
+     "texture_ms": 0.46601089477539065
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0033944284077733755,
+     "psnr_texel": 51.87331610215037,
+     "render_ms": 0.6797574615478515,
+     "texture_ms": 0.46456256866455076
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.003406400792300701,
+     "psnr_texel": 51.867403813841484,
+     "render_ms": 0.8809529876708985,
+     "texture_ms": 0.6692665863037109
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.0034987512044608593,
+     "psnr_texel": 51.84105412878782,
+     "render_ms": 0.6692377471923828,
+     "texture_ms": 0.45487743377685547
+    }
+   }
+  },
+  "Metal_Chrome1": {
+   "index": 10,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3528224182128906,
+     "texture_ms": 0.13225152015686034
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.003523424966260791,
+     "psnr_texel": 61.873274985160094,
+     "render_ms": 0.6311123275756836,
+     "texture_ms": 0.4172639846801758
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.0037345632445067167,
+     "psnr_texel": 62.180356563861785,
+     "render_ms": 0.6642630767822265,
+     "texture_ms": 0.447262077331543
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.003671680111438036,
+     "psnr_texel": 62.131196714393994,
+     "render_ms": 0.6742867279052734,
+     "texture_ms": 0.45832000732421874
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.003624988254159689,
+     "psnr_texel": 61.98051836067176,
+     "render_ms": 0.6664198303222656,
+     "texture_ms": 0.4500371170043945
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.003555257571861148,
+     "psnr_texel": 62.11573066809428,
+     "render_ms": 0.680645751953125,
+     "texture_ms": 0.46275585174560546
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0034112674184143543,
+     "psnr_texel": 62.21180483706887,
+     "render_ms": 0.6784947204589844,
+     "texture_ms": 0.4624620819091797
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.003299996955320239,
+     "psnr_texel": 62.102701749438545,
+     "render_ms": 0.8805913543701172,
+     "texture_ms": 0.667949447631836
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.0034245506394654512,
+     "psnr_texel": 62.03945522740174,
+     "render_ms": 0.6685862731933594,
+     "texture_ms": 0.45193599700927733
+    }
+   }
+  },
+  "Metal_Worn_01": {
+   "index": 42,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3614790344238281,
+     "texture_ms": 0.13524864196777345
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.011885145679116249,
+     "psnr_texel": 51.37951188202835,
+     "render_ms": 0.6321337509155274,
+     "texture_ms": 0.41981121063232424
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.011617840267717838,
+     "psnr_texel": 51.45399868051035,
+     "render_ms": 0.6664704132080078,
+     "texture_ms": 0.4501152038574219
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.011604711413383484,
+     "psnr_texel": 51.59771114816914,
+     "render_ms": 0.6775686645507812,
+     "texture_ms": 0.4601286315917969
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.013465437106788158,
+     "psnr_texel": 51.032025194912364,
+     "render_ms": 0.6699167633056641,
+     "texture_ms": 0.45328575134277344
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011643478646874428,
+     "psnr_texel": 51.453167361411744,
+     "render_ms": 0.6845184326171875,
+     "texture_ms": 0.4670195388793945
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011651047505438328,
+     "psnr_texel": 51.43903832324484,
+     "render_ms": 0.6806893157958984,
+     "texture_ms": 0.4652544021606445
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.011642415076494217,
+     "psnr_texel": 51.47069070991721,
+     "render_ms": 0.8826509094238282,
+     "texture_ms": 0.6699878692626953
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.012195006012916565,
+     "psnr_texel": 51.31846738337217,
+     "render_ms": 0.6709587097167968,
+     "texture_ms": 0.4557107162475586
+    }
+   }
+  },
+  "NapkinHolder_01": {
+   "index": 18,
+   "bc_bytes": 2097409,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35416961669921876,
+     "texture_ms": 0.13383551597595214
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.014820022508502007,
+     "psnr_texel": 52.15219250054065,
+     "render_ms": 0.6308684921264649,
+     "texture_ms": 0.4184832000732422
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.011392584070563316,
+     "psnr_texel": 53.268813854470395,
+     "render_ms": 0.6647872161865235,
+     "texture_ms": 0.44902145385742187
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.011471123434603214,
+     "psnr_texel": 53.26094270116492,
+     "render_ms": 0.6757119750976562,
+     "texture_ms": 0.45942657470703124
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.01748727075755596,
+     "psnr_texel": 51.99488682450785,
+     "render_ms": 0.6688416290283203,
+     "texture_ms": 0.4540185546875
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011394110508263111,
+     "psnr_texel": 53.287463592664665,
+     "render_ms": 0.6823097229003906,
+     "texture_ms": 0.46686271667480467
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011907670646905899,
+     "psnr_texel": 53.27226619671036,
+     "render_ms": 0.6800422668457031,
+     "texture_ms": 0.46467838287353513
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.011898426339030266,
+     "psnr_texel": 53.27343311498772,
+     "render_ms": 0.8821190643310547,
+     "texture_ms": 0.6688140869140625
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.015204698778688908,
+     "psnr_texel": 52.53141351483716,
+     "render_ms": 0.6699295806884765,
+     "texture_ms": 0.4551180648803711
+    }
+   }
+  },
+  "Paris_BarStool": {
+   "index": 22,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36186943054199217,
+     "texture_ms": 0.13531519889831542
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.013898382894694805,
+     "psnr_texel": 47.91943681262769,
+     "render_ms": 0.6304198455810547,
+     "texture_ms": 0.4181068801879883
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010649927891790867,
+     "psnr_texel": 49.0784173090138,
+     "render_ms": 0.6650752258300782,
+     "texture_ms": 0.4483763122558594
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010791171342134476,
+     "psnr_texel": 49.016742360448184,
+     "render_ms": 0.6749005126953125,
+     "texture_ms": 0.4589414215087891
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.0208558551967144,
+     "psnr_texel": 46.64449295886512,
+     "render_ms": 0.6667231750488282,
+     "texture_ms": 0.4535059356689453
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010707523673772812,
+     "psnr_texel": 49.07131178598944,
+     "render_ms": 0.6812057495117188,
+     "texture_ms": 0.46586944580078127
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01109763327986002,
+     "psnr_texel": 48.96160317068524,
+     "render_ms": 0.6792768096923828,
+     "texture_ms": 0.4638886260986328
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.011042107827961445,
+     "psnr_texel": 48.97578219256127,
+     "render_ms": 0.8812537384033203,
+     "texture_ms": 0.6681343841552735
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.014119095169007778,
+     "psnr_texel": 47.99479115275088,
+     "render_ms": 0.6694361877441406,
+     "texture_ms": 0.4547558212280273
+    }
+   }
+  },
+  "Paris_Beertap": {
+   "index": 23,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36207489013671873,
+     "texture_ms": 0.1352691173553467
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.03839873522520065,
+     "psnr_texel": 38.32098070882567,
+     "render_ms": 0.6314124679565429,
+     "texture_ms": 0.4193695831298828
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.025531074032187462,
+     "psnr_texel": 40.190800006446594,
+     "render_ms": 0.6661804962158203,
+     "texture_ms": 0.4504038238525391
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.026565054431557655,
+     "psnr_texel": 40.1308552280656,
+     "render_ms": 0.6748294067382813,
+     "texture_ms": 0.4588614273071289
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.048781633377075195,
+     "psnr_texel": 36.92029325547261,
+     "render_ms": 0.6679212951660156,
+     "texture_ms": 0.4539801788330078
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.025722643360495567,
+     "psnr_texel": 40.1752992040306,
+     "render_ms": 0.6822930908203125,
+     "texture_ms": 0.4663334274291992
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.027880501002073288,
+     "psnr_texel": 40.00547114370873,
+     "render_ms": 0.6797862243652344,
+     "texture_ms": 0.4630451202392578
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.027907123789191246,
+     "psnr_texel": 40.00704514855394,
+     "render_ms": 0.8807027435302734,
+     "texture_ms": 0.6676300811767578
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.03813224658370018,
+     "psnr_texel": 38.64168683378604,
+     "render_ms": 0.6699539184570312,
+     "texture_ms": 0.45520256042480467
+    }
+   }
+  },
+  "Paris_Cashregister": {
+   "index": 0,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35862079620361326,
+     "texture_ms": 0.135731840133667
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.03750656917691231,
+     "psnr_texel": 38.998794137858965,
+     "render_ms": 0.6278035354614258,
+     "texture_ms": 0.4160646438598633
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.028349393978714943,
+     "psnr_texel": 40.33932546697831,
+     "render_ms": 0.66189697265625,
+     "texture_ms": 0.4470246505737305
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.028705226257443428,
+     "psnr_texel": 40.32513519751795,
+     "render_ms": 0.6716607666015625,
+     "texture_ms": 0.45684673309326174
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.047586824744939804,
+     "psnr_texel": 38.07846999627943,
+     "render_ms": 0.6642342376708984,
+     "texture_ms": 0.45004863739013673
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02844882570207119,
+     "psnr_texel": 40.337764998185186,
+     "render_ms": 0.6792256164550782,
+     "texture_ms": 0.4635488128662109
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.029927190393209457,
+     "psnr_texel": 40.21053688994506,
+     "render_ms": 0.675888671875,
+     "texture_ms": 0.46077182769775393
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.029881328344345093,
+     "psnr_texel": 40.223483993501844,
+     "render_ms": 0.8798271942138672,
+     "texture_ms": 0.6668595123291016
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.038473568856716156,
+     "psnr_texel": 39.20698731329326,
+     "render_ms": 0.6662284851074218,
+     "texture_ms": 0.4519295883178711
+    }
+   }
+  },
+  "Paris_Cashregister_Buttons": {
+   "index": 1,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.360714225769043,
+     "texture_ms": 0.13641856193542481
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.0242458488792181,
+     "psnr_texel": 47.67720329603308,
+     "render_ms": 0.6279801559448243,
+     "texture_ms": 0.4146681594848633
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.011696434579789639,
+     "psnr_texel": 49.82105260470105,
+     "render_ms": 0.6628435516357422,
+     "texture_ms": 0.4465529632568359
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.012668797746300697,
+     "psnr_texel": 49.779470278842496,
+     "render_ms": 0.6733760070800782,
+     "texture_ms": 0.4563641738891602
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03286855295300484,
+     "psnr_texel": 47.05055981682408,
+     "render_ms": 0.6652953338623047,
+     "texture_ms": 0.4495904159545898
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.012036114931106567,
+     "psnr_texel": 49.81025796759454,
+     "render_ms": 0.6801497650146484,
+     "texture_ms": 0.46293182373046876
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.014889382757246494,
+     "psnr_texel": 49.581069697728914,
+     "render_ms": 0.6773824310302734,
+     "texture_ms": 0.4611686325073242
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.014852141961455345,
+     "psnr_texel": 49.60882144762845,
+     "render_ms": 0.8806105804443359,
+     "texture_ms": 0.6680531311035156
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.025099197402596474,
+     "psnr_texel": 48.17369272912699,
+     "render_ms": 0.66648193359375,
+     "texture_ms": 0.45103294372558594
+    }
+   }
+  },
+  "Paris_Cashregister_Glass": {
+   "index": 2,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3601081466674805,
+     "texture_ms": 0.1351142406463623
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.011574041098356247,
+     "psnr_texel": 53.99924813322631,
+     "render_ms": 0.6278815841674805,
+     "texture_ms": 0.41643199920654295
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010043565183877945,
+     "psnr_texel": 54.88499161224313,
+     "render_ms": 0.6632704162597656,
+     "texture_ms": 0.4465964889526367
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010096043348312378,
+     "psnr_texel": 54.88668337408268,
+     "render_ms": 0.6729869079589844,
+     "texture_ms": 0.45712512969970703
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.01460938435047865,
+     "psnr_texel": 53.542718469278455,
+     "render_ms": 0.6655699157714844,
+     "texture_ms": 0.44979904174804686
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010050509124994278,
+     "psnr_texel": 54.88785053244491,
+     "render_ms": 0.6803059387207031,
+     "texture_ms": 0.46303489685058596
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01026608794927597,
+     "psnr_texel": 54.73098676784833,
+     "render_ms": 0.676495361328125,
+     "texture_ms": 0.4601766586303711
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010236412286758423,
+     "psnr_texel": 54.801323287466516,
+     "render_ms": 0.8816934204101563,
+     "texture_ms": 0.6680274963378906
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.011668120510876179,
+     "psnr_texel": 54.17505199111865,
+     "render_ms": 0.6671756744384766,
+     "texture_ms": 0.4522886276245117
+    }
+   }
+  },
+  "Paris_Coasters_01": {
+   "index": 3,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3593414306640625,
+     "texture_ms": 0.13506112098693848
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.015506293624639511,
+     "psnr_texel": 51.14235662293371,
+     "render_ms": 0.6269964981079101,
+     "texture_ms": 0.41500606536865237
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010073155164718628,
+     "psnr_texel": 55.80848200750797,
+     "render_ms": 0.6622502136230469,
+     "texture_ms": 0.44720638275146485
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010598061606287956,
+     "psnr_texel": 55.61333872433811,
+     "render_ms": 0.6721971130371094,
+     "texture_ms": 0.45679489135742185
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.02079392597079277,
+     "psnr_texel": 50.91306768948453,
+     "render_ms": 0.6650726318359375,
+     "texture_ms": 0.45122432708740234
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010227306745946407,
+     "psnr_texel": 55.74899345474955,
+     "render_ms": 0.6797824096679688,
+     "texture_ms": 0.46354366302490235
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011697385460138321,
+     "psnr_texel": 54.783339822904445,
+     "render_ms": 0.6759737396240234,
+     "texture_ms": 0.4600089645385742
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.011699037626385689,
+     "psnr_texel": 54.79447697763347,
+     "render_ms": 0.8783853149414063,
+     "texture_ms": 0.6655731201171875
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.016403499990701675,
+     "psnr_texel": 52.14114650440061,
+     "render_ms": 0.6664870452880859,
+     "texture_ms": 0.4526630401611328
+    }
+   }
+  },
+  "Paris_Doormat": {
+   "index": 17,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36009601593017576,
+     "texture_ms": 0.13537856101989745
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.03237928822636604,
+     "psnr_texel": 38.46043259432979,
+     "render_ms": 0.630455665588379,
+     "texture_ms": 0.4179999923706055
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.02713031694293022,
+     "psnr_texel": 40.17764302020535,
+     "render_ms": 0.6657663726806641,
+     "texture_ms": 0.450447998046875
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.027221130207180977,
+     "psnr_texel": 40.16464983087982,
+     "render_ms": 0.675455322265625,
+     "texture_ms": 0.45961856842041016
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03800114244222641,
+     "psnr_texel": 37.150389642000775,
+     "render_ms": 0.6684595489501953,
+     "texture_ms": 0.4530374526977539
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.027195129543542862,
+     "psnr_texel": 40.17105183454422,
+     "render_ms": 0.6829869079589844,
+     "texture_ms": 0.4664012908935547
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.027847139164805412,
+     "psnr_texel": 40.050331898100424,
+     "render_ms": 0.6798009490966797,
+     "texture_ms": 0.464453125
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.02786361053586006,
+     "psnr_texel": 40.04836315099488,
+     "render_ms": 0.8821222686767578,
+     "texture_ms": 0.6684409332275391
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.03309107571840286,
+     "psnr_texel": 38.57082657080844,
+     "render_ms": 0.6700806427001953,
+     "texture_ms": 0.45356990814208986
+    }
+   }
+  },
+  "Paris_LiquorBottle_01_Caps": {
+   "index": 9,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3593689727783203,
+     "texture_ms": 0.13504128456115722
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01506860088557005,
+     "psnr_texel": 50.72234565367908,
+     "render_ms": 0.6290380859375,
+     "texture_ms": 0.4163884735107422
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.007628198247402906,
+     "psnr_texel": 54.68305290964243,
+     "render_ms": 0.6628524780273437,
+     "texture_ms": 0.44751678466796874
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.008195146918296814,
+     "psnr_texel": 54.58762244886753,
+     "render_ms": 0.672995834350586,
+     "texture_ms": 0.45925121307373046
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.01850704289972782,
+     "psnr_texel": 49.9885648550228,
+     "render_ms": 0.6657644653320313,
+     "texture_ms": 0.45025535583496096
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.007755680475383997,
+     "psnr_texel": 54.651155003630535,
+     "render_ms": 0.6799097442626953,
+     "texture_ms": 0.46388031005859376
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.009779240004718304,
+     "psnr_texel": 54.04014309773859,
+     "render_ms": 0.6775814056396484,
+     "texture_ms": 0.4618611145019531
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.00973126944154501,
+     "psnr_texel": 54.087168722769654,
+     "render_ms": 0.8804985809326172,
+     "texture_ms": 0.6670041656494141
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.01406974345445633,
+     "psnr_texel": 51.72750217929786,
+     "render_ms": 0.6670317077636718,
+     "texture_ms": 0.4522662353515625
+    }
+   }
+  },
+  "Paris_Painting_Metal": {
+   "index": 50,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3607187271118164,
+     "texture_ms": 0.1356601619720459
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.025945080444216728,
+     "psnr_texel": 41.42911835386566,
+     "render_ms": 0.6312326431274414,
+     "texture_ms": 0.41824127197265626
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.02269803173840046,
+     "psnr_texel": 42.747245764082315,
+     "render_ms": 0.665831069946289,
+     "texture_ms": 0.45107009887695315
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.022820010781288147,
+     "psnr_texel": 42.727007513901114,
+     "render_ms": 0.6758873748779297,
+     "texture_ms": 0.46247360229492185
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03450193628668785,
+     "psnr_texel": 39.947579826566454,
+     "render_ms": 0.6692217254638672,
+     "texture_ms": 0.4544351959228516
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02270299382507801,
+     "psnr_texel": 42.75354133660027,
+     "render_ms": 0.6835833740234375,
+     "texture_ms": 0.4666540908813477
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02317679300904274,
+     "psnr_texel": 42.67513646449742,
+     "render_ms": 0.6806655883789062,
+     "texture_ms": 0.4654489517211914
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.023260295391082764,
+     "psnr_texel": 42.66908694275354,
+     "render_ms": 0.8825714874267578,
+     "texture_ms": 0.6695097351074218
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.027137696743011475,
+     "psnr_texel": 41.61273603827919,
+     "render_ms": 0.6704064178466796,
+     "texture_ms": 0.4558553695678711
+    }
+   }
+  },
+  "Paris_Paintings": {
+   "index": 51,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3601676940917969,
+     "texture_ms": 0.13599552154541017
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.03311895579099655,
+     "psnr_texel": 43.00486147898107,
+     "render_ms": 0.6319923019409179,
+     "texture_ms": 0.4187372970581055
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.01291198842227459,
+     "psnr_texel": 45.78684914353336,
+     "render_ms": 0.667589111328125,
+     "texture_ms": 0.4508736038208008
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.014979039318859577,
+     "psnr_texel": 45.72219036128416,
+     "render_ms": 0.6780345916748047,
+     "texture_ms": 0.46202686309814456
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.0481831431388855,
+     "psnr_texel": 41.18914510561265,
+     "render_ms": 0.6699673461914063,
+     "texture_ms": 0.4552908706665039
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.013365384191274643,
+     "psnr_texel": 45.773316721671705,
+     "render_ms": 0.6847698974609375,
+     "texture_ms": 0.4684640121459961
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01767556555569172,
+     "psnr_texel": 45.52448873148165,
+     "render_ms": 0.6823929595947266,
+     "texture_ms": 0.46591041564941404
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.01756899245083332,
+     "psnr_texel": 45.51758197954265,
+     "render_ms": 0.8818758392333984,
+     "texture_ms": 0.6688288116455078
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.03400229662656784,
+     "psnr_texel": 43.36016574412704,
+     "render_ms": 0.6718163299560547,
+     "texture_ms": 0.45547134399414063
+    }
+   }
+  },
+  "Paris_Paintings_Glass": {
+   "index": 52,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3597836685180664,
+     "texture_ms": 0.13625215530395507
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.011574041098356247,
+     "psnr_texel": 53.99924813322631,
+     "render_ms": 0.6311212921142578,
+     "texture_ms": 0.4179859161376953
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010043565183877945,
+     "psnr_texel": 54.88499161224313,
+     "render_ms": 0.6662969970703125,
+     "texture_ms": 0.45085758209228516
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010096043348312378,
+     "psnr_texel": 54.88668337408268,
+     "render_ms": 0.6764985656738282,
+     "texture_ms": 0.4602009582519531
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.01460938435047865,
+     "psnr_texel": 53.542718469278455,
+     "render_ms": 0.6689395141601563,
+     "texture_ms": 0.4548223876953125
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010050509124994278,
+     "psnr_texel": 54.88785053244491,
+     "render_ms": 0.6835346984863281,
+     "texture_ms": 0.4683212661743164
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01026608794927597,
+     "psnr_texel": 54.73098676784833,
+     "render_ms": 0.6795238494873047,
+     "texture_ms": 0.46501312255859373
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010236412286758423,
+     "psnr_texel": 54.801323287466516,
+     "render_ms": 0.8814726257324219,
+     "texture_ms": 0.6701017761230469
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.011668120510876179,
+     "psnr_texel": 54.17505199111865,
+     "render_ms": 0.6709728240966797,
+     "texture_ms": 0.45503936767578124
+    }
+   }
+  },
+  "Paris_Radiator": {
+   "index": 55,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.359027214050293,
+     "texture_ms": 0.13631423950195312
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.03150257095694542,
+     "psnr_texel": 40.44843372369198,
+     "render_ms": 0.6316479873657227,
+     "texture_ms": 0.4181254577636719
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.02424403838813305,
+     "psnr_texel": 41.61287942191287,
+     "render_ms": 0.6667270660400391,
+     "texture_ms": 0.4514662551879883
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.02485334686934948,
+     "psnr_texel": 41.57031340730923,
+     "render_ms": 0.6777369689941406,
+     "texture_ms": 0.4612313461303711
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.04179077222943306,
+     "psnr_texel": 39.080216856923315,
+     "render_ms": 0.6695059204101562,
+     "texture_ms": 0.45517185211181643
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02433123253285885,
+     "psnr_texel": 41.60247510778365,
+     "render_ms": 0.6840300750732422,
+     "texture_ms": 0.4682611083984375
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.025377800688147545,
+     "psnr_texel": 41.48923125626443,
+     "render_ms": 0.6812480163574218,
+     "texture_ms": 0.46542335510253907
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.0253708865493536,
+     "psnr_texel": 41.47712327901523,
+     "render_ms": 0.8831353759765626,
+     "texture_ms": 0.6701331329345703
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.03185942769050598,
+     "psnr_texel": 40.44774951926995,
+     "render_ms": 0.6713664245605468,
+     "texture_ms": 0.4562598419189453
+    }
+   }
+  },
+  "Paris_Table_03": {
+   "index": 41,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3612345504760742,
+     "texture_ms": 0.13521663665771486
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.019454194232821465,
+     "psnr_texel": 49.64806779133238,
+     "render_ms": 0.631599349975586,
+     "texture_ms": 0.41948863983154294
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.01453328225761652,
+     "psnr_texel": 51.411645272935246,
+     "render_ms": 0.6665586853027343,
+     "texture_ms": 0.4504608154296875
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.014595163986086845,
+     "psnr_texel": 51.391622148070404,
+     "render_ms": 0.6773292541503906,
+     "texture_ms": 0.4609401702880859
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.024778733029961586,
+     "psnr_texel": 48.29805119967652,
+     "render_ms": 0.6689011383056641,
+     "texture_ms": 0.45447425842285155
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.014535383321344852,
+     "psnr_texel": 51.399259696369256,
+     "render_ms": 0.6836019134521485,
+     "texture_ms": 0.46792255401611327
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0151709308847785,
+     "psnr_texel": 51.31888531299333,
+     "render_ms": 0.6803481292724609,
+     "texture_ms": 0.4648569488525391
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.015157691203057766,
+     "psnr_texel": 51.354015184650365,
+     "render_ms": 0.8822182464599609,
+     "texture_ms": 0.6697004699707031
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.020201008766889572,
+     "psnr_texel": 49.980295452023725,
+     "render_ms": 0.6708537292480469,
+     "texture_ms": 0.4563391876220703
+    }
+   }
+  },
+  "Plants_Metal_Base_01": {
+   "index": 45,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3538470458984375,
+     "texture_ms": 0.1303929615020752
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.00634594215080142,
+     "psnr_texel": 54.756104486787514,
+     "render_ms": 0.6309254455566407,
+     "texture_ms": 0.41933761596679686
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.004711675923317671,
+     "psnr_texel": 55.11755579867868,
+     "render_ms": 0.6657408142089843,
+     "texture_ms": 0.4491494369506836
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.004891612567007542,
+     "psnr_texel": 55.062158059657435,
+     "render_ms": 0.6758265686035156,
+     "texture_ms": 0.4606016159057617
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.006342473905533552,
+     "psnr_texel": 54.43696606119974,
+     "render_ms": 0.669024658203125,
+     "texture_ms": 0.45606143951416017
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.004908717703074217,
+     "psnr_texel": 55.034272160714266,
+     "render_ms": 0.6830976104736328,
+     "texture_ms": 0.4682048034667969
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.004686512518674135,
+     "psnr_texel": 55.15052695887644,
+     "render_ms": 0.6795999908447266,
+     "texture_ms": 0.46469505310058595
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.0046905213966965675,
+     "psnr_texel": 55.0821629351926,
+     "render_ms": 0.8814669036865235,
+     "texture_ms": 0.6684550476074219
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.005188804119825363,
+     "psnr_texel": 54.90000657272201,
+     "render_ms": 0.6697433471679688,
+     "texture_ms": 0.45585983276367187
+    }
+   }
+  },
+  "Plastic_01": {
+   "index": 57,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35998847961425784,
+     "texture_ms": 0.13560768127441405
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01147505920380354,
+     "psnr_texel": 55.24562303015239,
+     "render_ms": 0.6295833587646484,
+     "texture_ms": 0.41861438751220703
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010210312902927399,
+     "psnr_texel": 56.35201617500803,
+     "render_ms": 0.6650527954101563,
+     "texture_ms": 0.449633903503418
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010261686518788338,
+     "psnr_texel": 56.35602406430101,
+     "render_ms": 0.6750643157958984,
+     "texture_ms": 0.46078273773193357
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.010984051041305065,
+     "psnr_texel": 56.0077479617203,
+     "render_ms": 0.6686656188964843,
+     "texture_ms": 0.45553409576416015
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01024496741592884,
+     "psnr_texel": 56.37320682550894,
+     "render_ms": 0.6826732635498047,
+     "texture_ms": 0.46775230407714846
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010376429185271263,
+     "psnr_texel": 56.31494640896928,
+     "render_ms": 0.6794802856445312,
+     "texture_ms": 0.46493633270263673
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010327408090233803,
+     "psnr_texel": 56.315103651467915,
+     "render_ms": 0.879697265625,
+     "texture_ms": 0.6688768005371094
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.010800417512655258,
+     "psnr_texel": 56.18044385425989,
+     "render_ms": 0.6699462127685547,
+     "texture_ms": 0.45635841369628904
+    }
+   }
+  },
+  "Plastic_02": {
+   "index": 44,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3593689727783203,
+     "texture_ms": 0.13606016159057618
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01147505920380354,
+     "psnr_texel": 55.24562303015239,
+     "render_ms": 0.6318758392333984,
+     "texture_ms": 0.41859649658203124
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010210312902927399,
+     "psnr_texel": 56.35201617500803,
+     "render_ms": 0.6671065521240235,
+     "texture_ms": 0.44947582244873047
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010261686518788338,
+     "psnr_texel": 56.35602406430101,
+     "render_ms": 0.6768576049804688,
+     "texture_ms": 0.460618896484375
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.010984051041305065,
+     "psnr_texel": 56.0077479617203,
+     "render_ms": 0.6697248077392578,
+     "texture_ms": 0.45442752838134765
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01024496741592884,
+     "psnr_texel": 56.37320682550894,
+     "render_ms": 0.683477783203125,
+     "texture_ms": 0.4671372985839844
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010376429185271263,
+     "psnr_texel": 56.31494640896928,
+     "render_ms": 0.6810221099853515,
+     "texture_ms": 0.4654297637939453
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010327408090233803,
+     "psnr_texel": 56.315103651467915,
+     "render_ms": 0.8818048095703125,
+     "texture_ms": 0.6693389129638672
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.010800417512655258,
+     "psnr_texel": 56.18044385425989,
+     "render_ms": 0.6712870025634765,
+     "texture_ms": 0.4564147186279297
+    }
+   }
+  },
+  "Plates_Ceramic": {
+   "index": 54,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3521459197998047,
+     "texture_ms": 0.12957440376281737
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.0050529660657048225,
+     "psnr_texel": 62.04485195543717,
+     "render_ms": 0.6309945678710938,
+     "texture_ms": 0.4185152053833008
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.001234356896020472,
+     "psnr_texel": 72.14646935229952,
+     "render_ms": 0.6658099365234375,
+     "texture_ms": 0.4501331329345703
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.0017914449563249946,
+     "psnr_texel": 71.69770293156732,
+     "render_ms": 0.6769542694091797,
+     "texture_ms": 0.4606150436401367
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.0038332934491336346,
+     "psnr_texel": 67.04635659446534,
+     "render_ms": 0.6696749114990235,
+     "texture_ms": 0.45441982269287107
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.002498819027096033,
+     "psnr_texel": 71.90763582400571,
+     "render_ms": 0.68342529296875,
+     "texture_ms": 0.4672671890258789
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.0027836214285343885,
+     "psnr_texel": 69.78878661828796,
+     "render_ms": 0.6812921905517578,
+     "texture_ms": 0.46617855072021486
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.002567869145423174,
+     "psnr_texel": 70.21612418583435,
+     "render_ms": 0.8813510131835938,
+     "texture_ms": 0.6688921356201172
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.003211556002497673,
+     "psnr_texel": 67.65307509513094,
+     "render_ms": 0.6711103820800781,
+     "texture_ms": 0.45661312103271484
+    }
+   }
+  },
+  "Rubber_Bar_Mat_01": {
+   "index": 56,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.359378547668457,
+     "texture_ms": 0.13560511589050292
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.013855702243745327,
+     "psnr_texel": 50.44262911677456,
+     "render_ms": 0.6312819290161132,
+     "texture_ms": 0.4188972854614258
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.011455005034804344,
+     "psnr_texel": 51.717508672082815,
+     "render_ms": 0.6671360015869141,
+     "texture_ms": 0.4509318542480469
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.01150379329919815,
+     "psnr_texel": 51.70693739479117,
+     "render_ms": 0.6778034973144531,
+     "texture_ms": 0.46142078399658204
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.016106311231851578,
+     "psnr_texel": 50.28170711390863,
+     "render_ms": 0.6696991729736328,
+     "texture_ms": 0.4538150405883789
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01146734319627285,
+     "psnr_texel": 51.712620721816265,
+     "render_ms": 0.683210220336914,
+     "texture_ms": 0.46800575256347654
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011929499916732311,
+     "psnr_texel": 51.64221741272722,
+     "render_ms": 0.6813426971435547,
+     "texture_ms": 0.46529407501220704
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.011920273303985596,
+     "psnr_texel": 51.63400646474847,
+     "render_ms": 0.8820845031738281,
+     "texture_ms": 0.6706406402587891
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.014242316596210003,
+     "psnr_texel": 50.74856487130171,
+     "render_ms": 0.6710649871826172,
+     "texture_ms": 0.4556172943115234
+    }
+   }
+  },
+  "ToffeeJar_Label": {
+   "index": 5,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36005760192871095,
+     "texture_ms": 0.1357759952545166
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.022334318608045578,
+     "psnr_texel": 46.123017666798496,
+     "render_ms": 0.6294252777099609,
+     "texture_ms": 0.4157452774047852
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.011311491020023823,
+     "psnr_texel": 48.8983411392889,
+     "render_ms": 0.6630892944335938,
+     "texture_ms": 0.44688766479492187
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.012538745999336243,
+     "psnr_texel": 48.838169582408426,
+     "render_ms": 0.6733209228515625,
+     "texture_ms": 0.45703872680664065
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03313568979501724,
+     "psnr_texel": 44.30405521255417,
+     "render_ms": 0.6664543914794921,
+     "texture_ms": 0.45115070343017577
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011710950173437595,
+     "psnr_texel": 48.85737224363243,
+     "render_ms": 0.6807520294189453,
+     "texture_ms": 0.46529216766357423
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.014987781643867493,
+     "psnr_texel": 48.5347359769917,
+     "render_ms": 0.6774246215820312,
+     "texture_ms": 0.4613536071777344
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.014859121292829514,
+     "psnr_texel": 48.56789216737433,
+     "render_ms": 0.8797299194335938,
+     "texture_ms": 0.665362548828125
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.025017492473125458,
+     "psnr_texel": 46.20622309827681,
+     "render_ms": 0.66783935546875,
+     "texture_ms": 0.4517311859130859
+    }
+   }
+  },
+  "ToffeeJar_Metal": {
+   "index": 4,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3593593597412109,
+     "texture_ms": 0.13605183601379395
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.007221878040581942,
+     "psnr_texel": 50.2496448440105,
+     "render_ms": 0.6283801651000976,
+     "texture_ms": 0.4164390563964844
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.00621896144002676,
+     "psnr_texel": 50.64267769567156,
+     "render_ms": 0.6631648254394531,
+     "texture_ms": 0.4466099166870117
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.006227309349924326,
+     "psnr_texel": 50.6447835680461,
+     "render_ms": 0.6715846252441406,
+     "texture_ms": 0.4560620880126953
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.008396981284022331,
+     "psnr_texel": 49.9305148456188,
+     "render_ms": 0.6653702545166016,
+     "texture_ms": 0.4519673538208008
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.006222011987119913,
+     "psnr_texel": 50.64616574384897,
+     "render_ms": 0.6802118682861328,
+     "texture_ms": 0.4653433609008789
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.006293995305895805,
+     "psnr_texel": 50.62595040879315,
+     "render_ms": 0.6768313598632812,
+     "texture_ms": 0.46122623443603517
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.006292838603258133,
+     "psnr_texel": 50.62373691077569,
+     "render_ms": 0.8802547454833984,
+     "texture_ms": 0.6665792083740234
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.0073153311386704445,
+     "psnr_texel": 50.30945888911488,
+     "render_ms": 0.6662348937988282,
+     "texture_ms": 0.45196094512939455
+    }
+   }
+  },
+  "ToffeeJar_Toffee": {
+   "index": 58,
+   "bc_bytes": 4194816,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.35280254364013675,
+     "texture_ms": 0.12926079750061034
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.007761863991618156,
+     "psnr_texel": 50.78731471669925,
+     "render_ms": 0.6298028945922851,
+     "texture_ms": 0.4188486480712891
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.0034738429822027683,
+     "psnr_texel": 53.411761133850106,
+     "render_ms": 0.6651980590820312,
+     "texture_ms": 0.450579833984375
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.004681408870965242,
+     "psnr_texel": 53.292601368212644,
+     "render_ms": 0.6749900817871094,
+     "texture_ms": 0.4610086441040039
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.011555471457540989,
+     "psnr_texel": 49.07333245300272,
+     "render_ms": 0.6673900604248046,
+     "texture_ms": 0.4539468765258789
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.003649545833468437,
+     "psnr_texel": 53.39286874163716,
+     "render_ms": 0.6833197021484375,
+     "texture_ms": 0.46906558990478514
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.00495750829577446,
+     "psnr_texel": 52.97511520407528,
+     "render_ms": 0.6792307281494141,
+     "texture_ms": 0.4660345458984375
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.004978605546057224,
+     "psnr_texel": 53.036269847173386,
+     "render_ms": 0.88042236328125,
+     "texture_ms": 0.6693465423583984
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.007595578208565712,
+     "psnr_texel": 51.29076600541925,
+     "render_ms": 0.669012451171875,
+     "texture_ms": 0.45650558471679686
+    }
+   }
+  },
+  "Trolley_Plastic": {
+   "index": 19,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.358551025390625,
+     "texture_ms": 0.13572287559509277
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01147505920380354,
+     "psnr_texel": 55.24562303015239,
+     "render_ms": 0.6307334518432617,
+     "texture_ms": 0.4163692855834961
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010210312902927399,
+     "psnr_texel": 56.35201617500803,
+     "render_ms": 0.6654643249511719,
+     "texture_ms": 0.4491494369506836
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010261686518788338,
+     "psnr_texel": 56.35602406430101,
+     "render_ms": 0.6748639678955078,
+     "texture_ms": 0.4589753723144531
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.010984051041305065,
+     "psnr_texel": 56.0077479617203,
+     "render_ms": 0.6680461120605469,
+     "texture_ms": 0.4524563217163086
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01024496741592884,
+     "psnr_texel": 56.37320682550894,
+     "render_ms": 0.6827244567871094,
+     "texture_ms": 0.4667116928100586
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010376429185271263,
+     "psnr_texel": 56.31494640896928,
+     "render_ms": 0.6793644714355469,
+     "texture_ms": 0.4633875274658203
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010327408090233803,
+     "psnr_texel": 56.315103651467915,
+     "render_ms": 0.8818771362304687,
+     "texture_ms": 0.6690393829345703
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.010800417512655258,
+     "psnr_texel": 56.18044385425989,
+     "render_ms": 0.6693510437011718,
+     "texture_ms": 0.4547884750366211
+    }
+   }
+  },
+  "Trolley_Wheels": {
+   "index": 20,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3589984130859375,
+     "texture_ms": 0.1351961612701416
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.021170195192098618,
+     "psnr_texel": 46.06042979390896,
+     "render_ms": 0.631481590270996,
+     "texture_ms": 0.41714241027832033
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.012892222963273525,
+     "psnr_texel": 47.75398355601877,
+     "render_ms": 0.6664454650878906,
+     "texture_ms": 0.44935489654541017
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.013670707121491432,
+     "psnr_texel": 47.701283235907255,
+     "render_ms": 0.6771295928955078,
+     "texture_ms": 0.46011775970458985
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.032655324786901474,
+     "psnr_texel": 44.7453182466004,
+     "render_ms": 0.6676019287109375,
+     "texture_ms": 0.4534508895874023
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.013039611279964447,
+     "psnr_texel": 47.7298127909219,
+     "render_ms": 0.6833894348144531,
+     "texture_ms": 0.4668985748291016
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.01456272229552269,
+     "psnr_texel": 47.49416684542965,
+     "render_ms": 0.6806259155273438,
+     "texture_ms": 0.4648518371582031
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.014604456722736359,
+     "psnr_texel": 47.47139116480588,
+     "render_ms": 0.8821965026855468,
+     "texture_ms": 0.6679596710205078
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.022238368168473244,
+     "psnr_texel": 46.10725635863321,
+     "render_ms": 0.6701286315917969,
+     "texture_ms": 0.4550118255615234
+    }
+   }
+  },
+  "Trolley_Wood_Painted": {
+   "index": 21,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3611520004272461,
+     "texture_ms": 0.1352467155456543
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.011731072328984737,
+     "psnr_texel": 52.32688463586914,
+     "render_ms": 0.6304288101196289,
+     "texture_ms": 0.41828670501708987
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.010205320082604885,
+     "psnr_texel": 52.808749949738825,
+     "render_ms": 0.6640716552734375,
+     "texture_ms": 0.44862464904785154
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010223686695098877,
+     "psnr_texel": 52.81184647449706,
+     "render_ms": 0.6753132629394532,
+     "texture_ms": 0.45992191314697267
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.013696362264454365,
+     "psnr_texel": 52.29993390121277,
+     "render_ms": 0.6676351928710937,
+     "texture_ms": 0.4530278396606445
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010211138054728508,
+     "psnr_texel": 52.80938122170141,
+     "render_ms": 0.6816537475585938,
+     "texture_ms": 0.464598388671875
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010296573862433434,
+     "psnr_texel": 52.79981602139847,
+     "render_ms": 0.6786112213134765,
+     "texture_ms": 0.46276607513427737
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.010339475236833096,
+     "psnr_texel": 52.84899875176335,
+     "render_ms": 0.8821875,
+     "texture_ms": 0.6679948425292969
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.011612772941589355,
+     "psnr_texel": 52.63331249091394,
+     "render_ms": 0.6694348907470703,
+     "texture_ms": 0.4558649444580078
+    }
+   }
+  },
+  "Wall_Lamp": {
+   "index": 61,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.360513916015625,
+     "texture_ms": 0.1361190414428711
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.016384141519665718,
+     "psnr_texel": 49.458963703500025,
+     "render_ms": 0.6303852844238281,
+     "texture_ms": 0.41811199188232423
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.01039302907884121,
+     "psnr_texel": 51.921385000858045,
+     "render_ms": 0.6665900421142578,
+     "texture_ms": 0.4514662551879883
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.010693632997572422,
+     "psnr_texel": 51.88111179915852,
+     "render_ms": 0.6768198394775391,
+     "texture_ms": 0.4607852935791016
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.0220868568867445,
+     "psnr_texel": 48.236638754050745,
+     "render_ms": 0.6696697235107422,
+     "texture_ms": 0.45452415466308593
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.010527731850743294,
+     "psnr_texel": 51.906185260118704,
+     "render_ms": 0.6837824249267578,
+     "texture_ms": 0.46819969177246096
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.011835106648504734,
+     "psnr_texel": 51.63832685417677,
+     "render_ms": 0.6803936004638672,
+     "texture_ms": 0.46408126831054686
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.011848224326968193,
+     "psnr_texel": 51.63862983703857,
+     "render_ms": 0.8822720336914063,
+     "texture_ms": 0.6697945404052734
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.016743341460824013,
+     "psnr_texel": 49.92775387366122,
+     "render_ms": 0.6705773162841797,
+     "texture_ms": 0.4554150390625
+    }
+   }
+  },
+  "WickerBasket": {
+   "index": 63,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3600230407714844,
+     "texture_ms": 0.13524352073669432
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.032949574291706085,
+     "psnr_texel": 41.35583484489601,
+     "render_ms": 0.6285164642333985,
+     "texture_ms": 0.41697345733642577
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.018061203882098198,
+     "psnr_texel": 44.16681687230355,
+     "render_ms": 0.6640972900390625,
+     "texture_ms": 0.4495199966430664
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.020007319748401642,
+     "psnr_texel": 44.101339769522525,
+     "render_ms": 0.6742861175537109,
+     "texture_ms": 0.4608428955078125
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.045185524970293045,
+     "psnr_texel": 39.69809217964733,
+     "render_ms": 0.666924819946289,
+     "texture_ms": 0.4543046569824219
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.018407514318823814,
+     "psnr_texel": 44.15436807615306,
+     "render_ms": 0.6815666961669922,
+     "texture_ms": 0.4673964691162109
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02156953699886799,
+     "psnr_texel": 43.91136548581483,
+     "render_ms": 0.6776089477539062,
+     "texture_ms": 0.46402687072753906
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.02142554521560669,
+     "psnr_texel": 43.92580214360699,
+     "render_ms": 0.8784416198730469,
+     "texture_ms": 0.6690605163574219
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.03298165649175644,
+     "psnr_texel": 41.780858111543765,
+     "render_ms": 0.6685753631591796,
+     "texture_ms": 0.45415103912353516
+    }
+   }
+  },
+  "Wood": {
+   "index": 43,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36023040771484377,
+     "texture_ms": 0.13617664337158203
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.02826737053692341,
+     "psnr_texel": 45.556424410881746,
+     "render_ms": 0.6308902359008789,
+     "texture_ms": 0.41838401794433594
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.022880030795931816,
+     "psnr_texel": 47.19590916820819,
+     "render_ms": 0.6655590057373046,
+     "texture_ms": 0.44959487915039065
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.023024804890155792,
+     "psnr_texel": 47.17380234074423,
+     "render_ms": 0.6760403442382813,
+     "texture_ms": 0.46073665618896487
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03601769730448723,
+     "psnr_texel": 43.84467155445901,
+     "render_ms": 0.6680908966064453,
+     "texture_ms": 0.45503936767578124
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.02289632521569729,
+     "psnr_texel": 47.18947898923166,
+     "render_ms": 0.6832351684570312,
+     "texture_ms": 0.468983039855957
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.023590315133333206,
+     "psnr_texel": 47.059606727950964,
+     "render_ms": 0.6805670166015625,
+     "texture_ms": 0.4648499298095703
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.023527679964900017,
+     "psnr_texel": 47.082552944485094,
+     "render_ms": 0.8813734436035157,
+     "texture_ms": 0.6701881408691406
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.02911088429391384,
+     "psnr_texel": 45.834700957382786,
+     "render_ms": 0.6705343627929687,
+     "texture_ms": 0.4562745666503906
+    }
+   }
+  },
+  "curtainA": {
+   "index": 13,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.3591392135620117,
+     "texture_ms": 0.13603775978088378
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.01994834654033184,
+     "psnr_texel": 43.59156247907163,
+     "render_ms": 0.6305900955200195,
+     "texture_ms": 0.41738433837890626
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.014893485233187675,
+     "psnr_texel": 44.70306043770268,
+     "render_ms": 0.6653388977050781,
+     "texture_ms": 0.4476268768310547
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.015124073252081871,
+     "psnr_texel": 44.68482925772445,
+     "render_ms": 0.6751123046875,
+     "texture_ms": 0.4590425491333008
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.027611244469881058,
+     "psnr_texel": 42.425495677674256,
+     "render_ms": 0.666956787109375,
+     "texture_ms": 0.4521721649169922
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.014967500232160091,
+     "psnr_texel": 44.696305036941666,
+     "render_ms": 0.6815289306640625,
+     "texture_ms": 0.4641120147705078
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.015600652433931828,
+     "psnr_texel": 44.622683740214086,
+     "render_ms": 0.6794502258300781,
+     "texture_ms": 0.46273025512695315
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.015595111064612865,
+     "psnr_texel": 44.63061294832467,
+     "render_ms": 0.8817017364501953,
+     "texture_ms": 0.6681613159179688
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.019487356767058372,
+     "psnr_texel": 43.89920300288309,
+     "render_ms": 0.668704605102539,
+     "texture_ms": 0.4527135848999023
+    }
+   }
+  },
+  "curtainB1": {
+   "index": 14,
+   "bc_bytes": 6291712,
+   "formats": {
+    "original": {
+     "kind": "original-stf",
+     "neural_bytes": null,
+     "requantized": false,
+     "render_ms": 0.36199489593505857,
+     "texture_ms": 0.13523903846740723
+    },
+    "nvfp4": {
+     "kind": "neural-v2",
+     "neural_bytes": 2976658.0,
+     "requantized": false,
+     "flip": 0.021294258534908295,
+     "psnr_texel": 43.622059324152566,
+     "render_ms": 0.6310425567626953,
+     "texture_ms": 0.416759033203125
+    },
+    "fp16": {
+     "kind": "neural-fp16",
+     "neural_bytes": 10513300.0,
+     "requantized": false,
+     "flip": 0.016276972368359566,
+     "psnr_texel": 44.76987843259302,
+     "render_ms": 0.6651347351074218,
+     "texture_ms": 0.44802753448486327
+    },
+    "int8": {
+     "kind": "neural-int8",
+     "neural_bytes": 5270548.0,
+     "requantized": false,
+     "flip": 0.01676838845014572,
+     "psnr_texel": 44.733916811528715,
+     "render_ms": 0.6763180541992188,
+     "texture_ms": 0.4598233413696289
+    },
+    "int4": {
+     "kind": "neural-int4",
+     "neural_bytes": 2649108.0,
+     "requantized": false,
+     "flip": 0.03066122904419899,
+     "psnr_texel": 42.09296435733036,
+     "render_ms": 0.667734375,
+     "texture_ms": 0.45270015716552736
+    },
+    "mxint8": {
+     "kind": "neural-mxint8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.016314739361405373,
+     "psnr_texel": 44.75975242586898,
+     "render_ms": 0.6822605133056641,
+     "texture_ms": 0.4661119842529297
+    },
+    "mxfp8": {
+     "kind": "neural-mxfp8",
+     "neural_bytes": 5434258.0,
+     "requantized": false,
+     "flip": 0.016916533932089806,
+     "psnr_texel": 44.69086509202188,
+     "render_ms": 0.6798553466796875,
+     "texture_ms": 0.46411838531494143
+    },
+    "mxfp6": {
+     "kind": "neural-mxfp6",
+     "neural_bytes": 4123538.0,
+     "requantized": false,
+     "flip": 0.01693401113152504,
+     "psnr_texel": 44.688577360174236,
+     "render_ms": 0.8823136138916016,
+     "texture_ms": 0.6686444854736329
+    },
+    "mxfp4": {
+     "kind": "neural-mxfp4",
+     "neural_bytes": 2812818.0,
+     "requantized": false,
+     "flip": 0.02119075134396553,
+     "psnr_texel": 43.90071825167986,
+     "render_ms": 0.6697254180908203,
+     "texture_ms": 0.45242431640625
+    }
+   }
+  }
+ },
+ "summary": {
+  "original": {
+   "materials": 56,
+   "mib_total": 0.0,
+   "render_ms_median": 0.3600057601928711,
+   "render_ms_mean": 0.3606282990319388,
+   "texture_ms_median": 0.13563392162322996,
+   "texture_ms_mean": 0.13597458243370056,
+   "requantized": 0
+  },
+  "nvfp4": {
+   "materials": 56,
+   "mib_total": 158.97068786621094,
+   "render_ms_median": 0.631029109954834,
+   "render_ms_mean": 0.6335571752275739,
+   "texture_ms_median": 0.4184636878967285,
+   "texture_ms_mean": 0.42050009386880055,
+   "flip_median": 0.017712587490677834,
+   "flip_mean": 0.0200329121060869,
+   "psnr_texel_median": 49.15571919033583,
+   "psnr_texel_mean": 47.957529513887934,
+   "requantized": 0
+  },
+  "fp16": {
+   "materials": 56,
+   "mib_total": 561.4707946777344,
+   "render_ms_median": 0.6656831741333007,
+   "render_ms_mean": 0.6669124126434326,
+   "texture_ms_median": 0.44957374572753905,
+   "texture_ms_mean": 0.4505491985593523,
+   "flip_median": 0.011536422651261091,
+   "flip_mean": 0.015518345851368005,
+   "psnr_texel_median": 50.23186515018631,
+   "psnr_texel_mean": 49.627971984393184,
+   "requantized": 0
+  },
+  "int8": {
+   "materials": 56,
+   "mib_total": 281.4776306152344,
+   "render_ms_median": 0.6757279968261718,
+   "render_ms_mean": 0.6769113254547119,
+   "texture_ms_median": 0.4604876899719238,
+   "texture_ms_mean": 0.46121707575661797,
+   "flip_median": 0.012071728706359863,
+   "flip_mean": 0.015815018607619486,
+   "psnr_texel_median": 50.2121269234443,
+   "psnr_texel_mean": 49.5942959519487,
+   "requantized": 0
+  },
+  "int4": {
+   "materials": 56,
+   "mib_total": 141.47763061523438,
+   "render_ms_median": 0.6683014297485352,
+   "render_ms_mean": 0.6693543897356306,
+   "texture_ms_median": 0.45392160415649413,
+   "texture_ms_mean": 0.454610881124224,
+   "flip_median": 0.023432794958353043,
+   "flip_mean": 0.024662280272293304,
+   "psnr_texel_median": 47.64359928543741,
+   "psnr_texel_mean": 47.226005537482024,
+   "requantized": 0
+  },
+  "mxint8": {
+   "materials": 56,
+   "mib_total": 290.22068786621094,
+   "render_ms_median": 0.6827635192871093,
+   "render_ms_mean": 0.6837347275870187,
+   "texture_ms_median": 0.466921615600586,
+   "texture_ms_mean": 0.46765321254730224,
+   "flip_median": 0.011677214410156012,
+   "flip_mean": 0.015608061595620322,
+   "psnr_texel_median": 50.22821185572175,
+   "psnr_texel_mean": 49.612288327331676,
+   "requantized": 0
+  },
+  "mxfp8": {
+   "materials": 56,
+   "mib_total": 290.22068786621094,
+   "render_ms_median": 0.679793586730957,
+   "render_ms_mean": 0.6805014487675258,
+   "texture_ms_median": 0.46405406951904293,
+   "texture_ms_mean": 0.46474685600825716,
+   "flip_median": 0.0132461111061275,
+   "flip_mean": 0.016392476050116653,
+   "psnr_texel_median": 50.23960792436331,
+   "psnr_texel_mean": 49.42139086873539,
+   "requantized": 0
+  },
+  "mxfp6": {
+   "materials": 56,
+   "mib_total": 220.22068786621094,
+   "render_ms_median": 0.8814697647094727,
+   "render_ms_mean": 0.8827242810385568,
+   "texture_ms_median": 0.6689878082275391,
+   "texture_ms_mean": 0.6699511446271624,
+   "flip_median": 0.013262365013360977,
+   "flip_mean": 0.016361787723976055,
+   "psnr_texel_median": 50.14906951056541,
+   "psnr_texel_mean": 49.4400093359541,
+   "requantized": 0
+  },
+  "mxfp4": {
+   "materials": 56,
+   "mib_total": 150.22068786621094,
+   "render_ms_median": 0.6699378967285157,
+   "render_ms_mean": 0.6706305040631976,
+   "texture_ms_median": 0.45507871627807617,
+   "texture_ms_mean": 0.4555181803022112,
+   "flip_median": 0.018115349113941193,
+   "flip_mean": 0.020172534252716496,
+   "psnr_texel_median": 49.20845364772677,
+   "psnr_texel_mean": 48.34316028155609,
+   "requantized": 0
+  }
+ },
+ "bc_mib_total": 312.01562690734863,
+ "load_after": {
+  "gpus": [
+   "NVIDIA RTX PRO 6000 Blackwell Server Edition, 94, 26557"
+  ],
+  "compute_apps": []
+ }
+}

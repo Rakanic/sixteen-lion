@@ -57,6 +57,24 @@ Details (beyond the contract):
   also for mlp_int8 fits). A <fmt> checkpoint whose stored fmt is not <fmt> raises. bytes["bc_top"]: top mip level of the
   shipped BaseColor + Normal + Specular DDS files of the same materials (as bistro_compare). Fp32 per-tensor
   scales and the kernel's padding are not counted.
+
+Per-pixel resolution selection (`LOD_KINDS`, also listed in SOURCE_KINDS):
+  original-lod        stochastic trilinear level choice + STF tap in that level (sources.AtlasSource "lod")
+  neural-v2-lod       (and neural-v2-fp16-lod, neural-v2-int8mlp-lod) the V2 kind with neural mip levels: every fit
+                      has one decoder per level, level 0 = <fit>/.../nvfp4/model.pt, level L = .../nvfp4/mip<L>/model.pt
+                      (L = 1..MAX_MIP) when present, with texture size W0 >> L. Unfitted materials use original-lod.
+- Level rule = original-lod's (sources.footprint_lod on the level-0 decoder's W x H, sources.level_uniform, sources.
+  stochastic_level), so on the same frame a pixel picks the same level in neural-v2-lod and original-lod.
+- A desired level without its checkpoint is served by the finest available coarser level (a gap blurs a little more
+  than asked); pixels past the coarsest available level clamp to it (level 0 always exists). With only level 0
+  every pixel decodes at level 0 and the fitted pixels equal the non-LOD real-time path bit for bit.
+  info["per_material"][i]["levels"] lists the available levels, ["level_map"] the served level per desired level.
+- Pixels are binned once per sample by (fit, served level): one stable argsort + one bincount, as the real-time path.
+  Level 0 keeps the non-LOD kernel frame mix_frame(frame, g[0]); level L > 0 xors in L * LEVEL_MIX. exact_seeds is
+  not supported (raises). lod_max (build_source) clamps the LOD of both the neural levels and the original-lod
+  lookup (None = original-lod uses the whole pyramid; neural levels stop at the coarsest available).
+- bytes["neural"] includes the mip levels; bytes["neural_level0"] is level 0 only. src.last_launches is the number of
+  non-empty decoder launches in the last sample(); src.last_counts the pixel count per launch (and unfitted, last).
 """
 
 import pathlib
@@ -68,7 +86,10 @@ from ..decoder import FMT_IDS
 
 V2_KINDS = ("neural-v2", "neural-v2-fp16", "neural-v2-int8mlp")
 FMT_KINDS = tuple(f"neural-{f}" for f in FMT_IDS)
-SOURCE_KINDS = ("original", "original-stf", "neural-ref", "neural-v1", *V2_KINDS, *FMT_KINDS)
+LOD_KINDS = ("original-lod", *(f"{k}-lod" for k in V2_KINDS))
+SOURCE_KINDS = ("original", "original-stf", "neural-ref", "neural-v1", *V2_KINDS, *FMT_KINDS, *LOD_KINDS)
+MAX_MIP = 3  # neural mip levels looked for: mip1 .. mip<MAX_MIP>
+LEVEL_MIX = 0x85EBCA6B
 
 M32 = 0xFFFFFFFF
 GOLDEN = 0x9E3779B9
@@ -252,6 +273,90 @@ class DecoderSource:
         return tex, alpha
 
 
+def level_frame(frame, material, level):
+    """Kernel frame for level `level` of the fit whose smallest scene index is `material` (level 0: mix_frame)."""
+    return (mix_frame(frame, material) ^ ((int(level) * LEVEL_MIX) & M32)) & M32
+
+
+def serve_levels(available, top):
+    """Served level per desired level 0..top: the finest available level >= desired; past the coarsest available
+    level, that level (the LOD clamps there)."""
+    avail = sorted(available)
+    assert avail and avail[0] == 0, "level 0 must exist"
+    return [min([a for a in avail if a >= l] or [avail[-1]]) for l in range(top + 1)]
+
+
+class LodDecoderSource(DecoderSource):
+    """Per-pixel resolution selection over neural mip levels; unfitted pixels from `base` (AtlasSource "lod").
+
+    levels: {scene material index: {level: decoder}} (level 0 required; scene materials of one fit share the dict and
+    its decoders). Each decoder's (W, H) is its texture size; level 0's sets the LOD. top: the coarsest desired level
+    (None: log2 of the largest level-0 size). See the module docstring.
+    """
+
+    def __init__(self, base, levels, call, n_materials, top=None, device="cuda"):
+        super().__init__(base, {m: lv[0] for m, lv in levels.items()}, call, n_materials, False, device)
+        self.levels = dict(levels)
+        if top is None:
+            top = max(max(lv[0].W, lv[0].H) for lv in self.levels.values()).bit_length() - 1
+        self.top = int(top)
+        self.launches, lut, wh = [], [], []  # launches: (group index, level, decoder)
+        self.level_map = []
+        for k, g in enumerate(self.groups):
+            lv = self.levels[g[0]]
+            served = serve_levels(lv, self.top)
+            self.level_map.append(served)
+            first = {}
+            for l in sorted(set(served)):
+                first[l] = len(self.launches)
+                self.launches.append((k, l, lv[l]))
+            lut.append([first[l] for l in served])
+            wh.append((float(lv[0].W), float(lv[0].H)))
+        self.lut = torch.tensor(lut + [[len(self.launches)] * (self.top + 1)], dtype=torch.long, device=device)
+        self.wh = torch.tensor(wh + [(1.0, 1.0)], device=device)
+        self.last_launches, self.last_counts = 0, []
+
+    def bins(self, uv, duv, mat, pixel_id, frame=0):
+        """-> (key [N] launch index per pixel, len(launches) = unfitted; order: stable argsort of key; counts per key)."""
+        from .sources import footprint_lod, level_uniform, stochastic_level
+
+        slot = self.slot[mat]
+        wh = self.wh[slot]
+        lev = stochastic_level(footprint_lod(duv, wh[:, 0], wh[:, 1], float(self.top)), level_uniform(pixel_id, frame))
+        key = self.lut[slot, lev]
+        order = torch.argsort(key, stable=True)
+        counts = torch.bincount(key, minlength=len(self.launches) + 1).tolist()  # the one host sync
+        return key, order, counts
+
+    def sample(self, uv, duv, mat, pixel_id, frame=0):
+        self._events, self._ms = [], 0.0
+        n = uv.shape[0]
+        if n == 0:
+            self.last_launches, self.last_counts = 0, []
+            return torch.empty(0, 9, device=uv.device), torch.ones(0, device=uv.device)
+        _, order, counts = self.bins(uv, duv, mat, pixel_id, frame)
+        self.last_counts = counts
+        self.last_launches = sum(c > 0 for c in counts[:-1])
+        tex = torch.empty(n, 9, device=uv.device)
+        alpha = torch.ones(n, device=uv.device)
+        uvt = torch.stack([uv[:, 0], 1.0 - uv[:, 1]], -1)
+        start = 0
+        for j, cnt in enumerate(counts):
+            idx = order[start : start + cnt]
+            start += cnt
+            if cnt == 0:
+                continue
+            if j == len(self.launches):
+                t, a = self.base.sample(uv[idx], duv[idx], mat[idx], pixel_id[idx], frame)
+                tex[idx] = t
+                if a is not None:
+                    alpha[idx] = a
+            else:
+                k, l, dec = self.launches[j]
+                tex[idx] = self._launch(dec, uvt[idx], level_frame(frame, self.groups[k][0], l)).clamp(0, 1)
+        return tex, alpha
+
+
 # ---------------------------------------------------------------- bytes
 
 BC_BPP = {b"DXT1": 4, b"DXT5": 8, b"ATI2": 8}
@@ -303,12 +408,16 @@ def _info(kind, per, label, **extra):
                 label=label, per_material=per, **extra)
 
 
-def build_source(renderer, scene, kind, fit_dir="out/bistro-v2", *, exact_seeds=False, device="cuda", base_mode="stf"):
-    """-> (source, info). See the module docstring. base_mode: lookup for unfitted materials ("stf" or "trilinear")."""
+def build_source(renderer, scene, kind, fit_dir="out/bistro-v2", *, exact_seeds=False, device="cuda", base_mode="stf",
+                 lod_max=None):
+    """-> (source, info). See the module docstring. base_mode: lookup for unfitted materials ("stf" or "trilinear");
+    LOD kinds always use original-lod for them. lod_max: LOD kinds only, the coarsest level used (None: all)."""
     from .neural_ref import RES, OverrideStore, TensorSet, load_all_fits, load_fit
     from .sources import AtlasSource
     from .textures import TextureAtlas
 
+    if kind in LOD_KINDS:
+        return _build_lod(renderer, scene, kind, fit_dir, exact_seeds=exact_seeds, device=device, lod_max=lod_max)
     if kind not in SOURCE_KINDS:
         raise ValueError(f"unknown source kind {kind!r}; one of {', '.join(SOURCE_KINDS)}")
     if kind in ("original", "original-stf"):
@@ -421,3 +530,63 @@ def build_source(renderer, scene, kind, fit_dir="out/bistro-v2", *, exact_seeds=
     src = DecoderSource(base, decs, lambda d, uv, fr: d(uv, fr), nmat, exact_seeds, device,
                         call_range=lambda d, uv, idx, rng, ft, fx, out: d.decode_range(uv, idx, rng, ft, fx, out))
     return src, _info(kind, per, f"{kind}: unpack decoder, {fmt} latents, {what} ({fit_dir}), {seeds}")
+
+
+def _mip_bytes(model):
+    """A mip level's checkpoint stores NVFP4 latents (it sits under nvfp4/)."""
+    b = model.storage_bits("nvfp4")
+    return (b["latent_bits"] + b["mlp_bits"]) / 8
+
+
+def mip_checkpoint(ckpt, level):
+    """<...>/nvfp4/model.pt -> <...>/nvfp4/mip<level>/model.pt"""
+    return pathlib.Path(ckpt).parent / f"mip{level}" / "model.pt"
+
+
+def _build_lod(renderer, scene, kind, fit_dir, *, exact_seeds, device, lod_max):
+    from .sources import AtlasSource
+
+    if exact_seeds:
+        raise ValueError(f"{kind}: exact_seeds is not supported by the LOD kinds (real-time path only)")
+    atlas = base_atlas(renderer, device)
+    base = AtlasSource(atlas, "lod", max_level=lod_max)
+    clamp = "whole pyramid" if lod_max is None else f"LOD clamped to {lod_max}"
+    if kind == "original-lod":
+        return _Timed(base), dict(kind=kind, fits=[], requantized=[], bytes=dict(neural=0.0, bc_top=0, atlas_fp16=atlas.nbytes()),
+                                  per_material=[], lod_max=lod_max,
+                                  label=f"original textures (stochastic level + bilinear tap, {clamp})")
+    v2kind = kind[: -len("-lod")]
+    src, info = build_source(renderer, scene, v2kind, fit_dir, device=device)
+    from ..decoder import CudaDecoderV2
+
+    levels, per = {}, {p["stem"]: p for p in info["per_material"]}
+    for stem, p in per.items():
+        d0 = src.decoders[p["indices"][0]]
+        lv = {0: d0}
+        for L in range(1, MAX_MIP + 1):
+            ck = mip_checkpoint(p["ckpt"], L)
+            if ck.exists():
+                d = CudaDecoderV2.from_checkpoint(ck, device)
+                want = (max(1, d0.W >> L), max(1, d0.H >> L))
+                if (d.W, d.H) != want:
+                    raise ValueError(f"{ck}: texture size {d.W}x{d.H}, expected {want[0]}x{want[1]} (level {L} of {d0.W}x{d0.H})")
+                lv[L] = d
+        p["levels"] = sorted(lv)
+        p["mip_ckpts"] = [str(mip_checkpoint(p["ckpt"], L)) for L in p["levels"] if L]
+        p["neural_level0"] = p["neural"]
+        p["neural"] = p["neural"] + sum(_mip_bytes(lv[L].model) for L in p["levels"] if L)
+        for i in p["indices"]:
+            levels[i] = lv
+    top = lod_max if lod_max is not None else MAX_MIP
+    lsrc = LodDecoderSource(base, levels, src.call, len(scene.materials), top=top, device=device)
+    for k, g in enumerate(lsrc.groups):
+        p = next(p for p in per.values() if g[0] in p["indices"])
+        p["level_map"] = lsrc.level_map[k]
+    info = dict(info)
+    info["kind"], info["lod_max"] = kind, lod_max
+    info["bytes"] = dict(info["bytes"], neural=float(sum(p["neural"] for p in per.values())),
+                         neural_level0=float(sum(p["neural_level0"] for p in per.values())))
+    n_mip = sum(len(p["levels"]) - 1 for p in per.values())
+    info["label"] = info["label"].replace(f"{v2kind}:", f"{kind}:", 1) + (
+        f"; neural mips: {n_mip} level checkpoints over {len(per)} fits (levels <= {top}, missing -> next coarser, clamped at the coarsest); unfitted: original-lod ({clamp})")
+    return lsrc, info

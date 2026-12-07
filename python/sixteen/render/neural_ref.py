@@ -13,7 +13,7 @@ import pathlib
 
 import torch
 
-from ..model import NeuralTexture
+from ..model import RES_NAMES, NeuralTexture, res_of
 from .textures import pyramid
 
 
@@ -47,7 +47,7 @@ def load_fit(ckpt, device="cuda"):
     ckpt = pathlib.Path(ckpt)
     ck = torch.load(ckpt, weights_only=False, map_location="cpu")
     cfg = ck["cfg"]
-    res = {"1k": 1024, "2k": 2048, "4k": 4096}[cfg["res"]]
+    res = res_of(cfg)
     model = NeuralTexture((res, res), 9, grids=[tuple(g) for g in ck["grids"]], hidden=cfg["hidden"],
                           layers=cfg["layers"], filter=cfg.get("filter", "bilinear"), w1_fmt=cfg.get("w1_fmt"),
                           mlp_int8=cfg.get("mlp_int8", False))
@@ -68,7 +68,14 @@ def stem_of(m):
     return m.base_color[: -len("_BaseColor.dds")]
 
 
-RES = {"1k": 1024, "2k": 2048, "4k": 4096}
+class _Res(dict):
+    """RES["2k"] -> 2048 as before; an int resolution (neural mip levels' cfg["res"]) maps to itself."""
+
+    def __missing__(self, k):
+        return res_of(k)
+
+
+RES = _Res(RES_NAMES)
 
 
 def load_all_fits(scene, fit_dir, device="cuda", fmt="nvfp4", target=True, decode=True):
@@ -99,7 +106,7 @@ def load_all_fits(scene, fit_dir, device="cuda", fmt="nvfp4", target=True, decod
             continue
         model, meta = load_fit(ck, device)
         tgt = load_bistro_material(stem).permute(1, 2, 0).contiguous().to(device) if target else None
-        res = tgt.shape[0] if tgt is not None else RES[meta.get("cfg", {}).get("res", "2k")]
+        res = tgt.shape[0] if tgt is not None else res_of(meta.get("cfg", {}))
         fits.append(dict(stem=stem, index=by_stem[stem], indices=all_idx[stem], ckpt=ck, model=model, meta=meta, target=tgt,
                          decoded=decode_texels(model, res) if decode else None))
     return fits

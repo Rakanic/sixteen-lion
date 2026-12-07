@@ -142,10 +142,15 @@ def train(material, fmt, grids, out_dir=None, device="cuda", **kw):
 
 @torch.no_grad()
 def evaluate(model, ref, fmt, cfg, out_dir=None):
+    H, W, _ = ref.shape
+    return evaluate_decoded(model.decode_image(H, W, fmt).clamp(0, 1), ref, cfg, out_dir)
+
+
+@torch.no_grad()
+def evaluate_decoded(dec, ref, cfg, out_dir=None):
+    """Metrics of evaluate() for an already decoded [H, W, 9] image in [0, 1] (crops: cfg["crop"])."""
     import flip_evaluator as flip
 
-    H, W, _ = ref.shape
-    dec = model.decode_image(H, W, fmt).clamp(0, 1)
     m = {"psnr_texel": psnr(dec, ref)}
     for g, sl in GROUPS.items():
         m[f"psnr_{g}"] = psnr(dec[..., sl], ref[..., sl])
